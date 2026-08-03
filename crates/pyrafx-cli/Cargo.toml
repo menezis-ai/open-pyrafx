@@ -1,0 +1,22 @@
+[package]
+name = "pyrafx-cli"
+description = "Headless tooling for the PyraFX Show Format: validate, inspect, canonicalize, schema"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "pyrafx"
+path = "src/main.rs"
+
+[dependencies]
+pyrafx-core = { workspace = true }
+pyrafx-model = { workspace = true }
+pyrafx-validation = { workspace = true }
+clap = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

@@ -1,0 +1,938 @@
+{
+  "$defs": {
+    "Asset": {
+      "additionalProperties": true,
+      "description": "An external asset referenced by the show. Assets live outside the `.pyra`\nfile; the document only carries their URI and optional integrity hash.",
+      "properties": {
+        "duration": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Micros"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Media duration (audio assets)."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable asset identifier."
+        },
+        "kind": {
+          "$ref": "#/$defs/AssetKind",
+          "description": "Asset kind."
+        },
+        "sha256": {
+          "description": "Lowercase hex SHA-256 of the asset bytes, for integrity checks.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "uri": {
+          "description": "URI relative to the `.pyra` file, or absolute URI.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "uri"
+      ],
+      "type": "object"
+    },
+    "AssetKind": {
+      "description": "Kind of external asset.",
+      "oneOf": [
+        {
+          "const": "audio",
+          "description": "Audio file (music, sound effects).",
+          "type": "string"
+        },
+        {
+          "const": "model",
+          "description": "3D model (site, stage).",
+          "type": "string"
+        },
+        {
+          "const": "map",
+          "description": "Site map or background image.",
+          "type": "string"
+        },
+        {
+          "const": "document",
+          "description": "Any other document.",
+          "type": "string"
+        }
+      ]
+    },
+    "ChannelAssignment": {
+      "additionalProperties": true,
+      "description": "Assignment of one cue to one device channel.",
+      "properties": {
+        "channel": {
+          "description": "Channel index on the device, `0..channel_count`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cue_id": {
+          "$ref": "#/$defs/Id",
+          "description": "Cue being wired."
+        },
+        "device_id": {
+          "$ref": "#/$defs/Id",
+          "description": "Device firing the cue."
+        }
+      },
+      "required": [
+        "cue_id",
+        "device_id",
+        "channel"
+      ],
+      "type": "object"
+    },
+    "Color": {
+      "description": "RGB star color.",
+      "properties": {
+        "b": {
+          "description": "Blue channel.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "g": {
+          "description": "Green channel.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "r": {
+          "description": "Red channel.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "r",
+        "g",
+        "b"
+      ],
+      "type": "object"
+    },
+    "Cue": {
+      "additionalProperties": true,
+      "description": "A single firing event.",
+      "properties": {
+        "azimuth": {
+          "$ref": "#/$defs/MilliDegrees",
+          "description": "Firing azimuth, normalized to `[0, 360_000)` milli-degrees."
+        },
+        "effect_id": {
+          "$ref": "#/$defs/Id",
+          "description": "Generic effect definition used."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable cue identifier."
+        },
+        "notes": {
+          "description": "Free-form annotation.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "position_id": {
+          "$ref": "#/$defs/Id",
+          "description": "Firing position."
+        },
+        "product_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Concrete product fired, if linked to inventory."
+        },
+        "quantity": {
+          "default": 1,
+          "description": "Number of items fired simultaneously (default 1).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "tilt": {
+          "$ref": "#/$defs/MilliDegrees",
+          "description": "Tilt from vertical, in milli-degrees (positive = towards azimuth)."
+        },
+        "time": {
+          "$ref": "#/$defs/Micros",
+          "description": "Firing time relative to show start."
+        },
+        "track_id": {
+          "$ref": "#/$defs/Id",
+          "description": "Track this cue belongs to."
+        }
+      },
+      "required": [
+        "id",
+        "track_id",
+        "effect_id",
+        "position_id",
+        "time"
+      ],
+      "type": "object"
+    },
+    "Device": {
+      "additionalProperties": true,
+      "description": "A firing device (module or controller).",
+      "properties": {
+        "channel_count": {
+          "description": "Number of firing channels.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable device identifier."
+        },
+        "kind": {
+          "$ref": "#/$defs/DeviceKind",
+          "description": "Device kind."
+        },
+        "name": {
+          "description": "Human-readable device name.",
+          "type": "string"
+        },
+        "protocol_hint": {
+          "description": "Free-form protocol hint (e.g. `\"generic-csv\"`). The format stays\nvendor-neutral: vendor dialects live in export plugins.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "channel_count"
+      ],
+      "type": "object"
+    },
+    "DeviceKind": {
+      "description": "Kind of firing device.",
+      "oneOf": [
+        {
+          "const": "firing_module",
+          "description": "Firing module with N channels.",
+          "type": "string"
+        },
+        {
+          "const": "controller",
+          "description": "Controller driving several modules.",
+          "type": "string"
+        }
+      ]
+    },
+    "EffectComponent": {
+      "description": "One stage of a parametric effect graph.",
+      "oneOf": [
+        {
+          "description": "Ascent phase.",
+          "properties": {
+            "trail_particles": {
+              "description": "Number of trail particles.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "type": {
+              "const": "launch",
+              "type": "string"
+            },
+            "velocity": {
+              "$ref": "#/$defs/MmPerSec",
+              "description": "Ejection velocity."
+            }
+          },
+          "required": [
+            "type",
+            "velocity"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Waiting phase between two stages.",
+          "properties": {
+            "duration": {
+              "$ref": "#/$defs/Micros",
+              "description": "Delay duration."
+            },
+            "type": {
+              "const": "delay",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "duration"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Explosion phase.",
+          "properties": {
+            "lifetime": {
+              "$ref": "#/$defs/Micros",
+              "description": "Star lifetime."
+            },
+            "particle_count": {
+              "description": "Number of stars.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "star_color": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Color"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Star color."
+            },
+            "type": {
+              "const": "burst",
+              "type": "string"
+            },
+            "velocity": {
+              "$ref": "#/$defs/VelocityDistribution",
+              "description": "Star ejection velocity distribution."
+            }
+          },
+          "required": [
+            "type",
+            "particle_count",
+            "velocity",
+            "lifetime"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Smoke phase.",
+          "properties": {
+            "lifetime": {
+              "$ref": "#/$defs/Micros",
+              "description": "Smoke particle lifetime."
+            },
+            "particle_count": {
+              "description": "Number of smoke particles.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": {
+              "const": "smoke",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "particle_count",
+            "lifetime"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Sound event bound to an audio asset.",
+          "properties": {
+            "asset_id": {
+              "$ref": "#/$defs/Id",
+              "description": "Referenced audio asset."
+            },
+            "delay": {
+              "$ref": "#/$defs/Micros",
+              "description": "Delay after stage start before the sound plays."
+            },
+            "type": {
+              "const": "sound",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "asset_id",
+            "delay"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "EffectDef": {
+      "additionalProperties": true,
+      "description": "A generic, parametric effect definition.",
+      "properties": {
+        "components": {
+          "description": "Ordered effect stages.",
+          "items": {
+            "$ref": "#/$defs/EffectComponent"
+          },
+          "type": "array"
+        },
+        "family": {
+          "$ref": "#/$defs/EffectFamily",
+          "description": "Effect family."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable effect identifier."
+        },
+        "mass": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Milligrams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Approximate mass of the article, for safety computations."
+        },
+        "name": {
+          "description": "Human-readable effect name.",
+          "type": "string"
+        },
+        "seed": {
+          "description": "PRNG seed driving every random draw of this effect. Part of the file:\nthe same show renders the same choreography on every machine.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "family",
+        "seed"
+      ],
+      "type": "object"
+    },
+    "EffectFamily": {
+      "description": "Family of a generic effect.",
+      "oneOf": [
+        {
+          "const": "shell",
+          "description": "Aerial shell (launch, delay, burst).",
+          "type": "string"
+        },
+        {
+          "const": "mine",
+          "description": "Ground mine (single ejection).",
+          "type": "string"
+        },
+        {
+          "const": "comet",
+          "description": "Rising comet.",
+          "type": "string"
+        },
+        {
+          "const": "fountain",
+          "description": "Sustained fountain.",
+          "type": "string"
+        },
+        {
+          "const": "custom",
+          "description": "Anything else.",
+          "type": "string"
+        }
+      ]
+    },
+    "Id": {
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+      "type": "string"
+    },
+    "Micros": {
+      "description": "Time offset or duration, in microseconds (`1 s = 1_000_000 µs`).\n\nThe canonical time unit of the PyraFX format. Firing times, cue times\nand durations are always integer microseconds — never floats, never\nframe counts, never \"seconds with decimals\".",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "MilliDegrees": {
+      "description": "Angle, in milli-degrees (`1° = 1_000 m°`, full turn = `360_000 m°`).\n\nAzimuths are normalized to `[0, 360_000)`; tilts may be negative\n(firing away from vertical).",
+      "format": "int32",
+      "type": "integer"
+    },
+    "Milligrams": {
+      "description": "Mass, in milligrams.",
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "Millimeters": {
+      "description": "Distance or length, in millimeters.",
+      "format": "int64",
+      "type": "integer"
+    },
+    "MmPerSec": {
+      "description": "Velocity, in millimeters per second.",
+      "format": "int64",
+      "type": "integer"
+    },
+    "Point2": {
+      "description": "2D point in millimeters (site plan).",
+      "properties": {
+        "x": {
+          "$ref": "#/$defs/Millimeters",
+          "description": "East-west axis."
+        },
+        "y": {
+          "$ref": "#/$defs/Millimeters",
+          "description": "North-south axis."
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "type": "object"
+    },
+    "Point3": {
+      "description": "3D point in millimeters.",
+      "properties": {
+        "x": {
+          "$ref": "#/$defs/Millimeters",
+          "description": "East-west axis."
+        },
+        "y": {
+          "$ref": "#/$defs/Millimeters",
+          "description": "North-south axis."
+        },
+        "z": {
+          "$ref": "#/$defs/Millimeters",
+          "description": "Altitude axis."
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "type": "object"
+    },
+    "Position": {
+      "additionalProperties": true,
+      "description": "A firing position on the site.",
+      "properties": {
+        "coordinates": {
+          "$ref": "#/$defs/Point3",
+          "description": "Coordinates on the site reference frame."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable position identifier."
+        },
+        "name": {
+          "description": "Human-readable name (e.g. `\"Front A\"`).",
+          "type": "string"
+        },
+        "notes": {
+          "description": "Free-form annotation.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "coordinates"
+      ],
+      "type": "object"
+    },
+    "Product": {
+      "additionalProperties": true,
+      "description": "A concrete purchasable product in inventory.",
+      "properties": {
+        "caliber": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Millimeters"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Caliber (diameter) of the article."
+        },
+        "currency": {
+          "description": "ISO 4217 currency code, e.g. `\"EUR\"`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "effect_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Generic effect this product implements."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable product identifier."
+        },
+        "manufacturer": {
+          "description": "Manufacturer or brand.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Product name.",
+          "type": "string"
+        },
+        "unit_price_cents": {
+          "description": "Unit price in cents of `currency`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "SafetyZone": {
+      "additionalProperties": true,
+      "description": "A polygonal safety zone on the site plan.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable zone identifier."
+        },
+        "kind": {
+          "$ref": "#/$defs/SafetyZoneKind",
+          "description": "Zone kind."
+        },
+        "polygon": {
+          "description": "Polygon vertices (at least 3), in order.",
+          "items": {
+            "$ref": "#/$defs/Point2"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "polygon"
+      ],
+      "type": "object"
+    },
+    "SafetyZoneKind": {
+      "description": "Kind of safety zone.",
+      "oneOf": [
+        {
+          "const": "fallout",
+          "description": "Fallout zone for debris.",
+          "type": "string"
+        },
+        {
+          "const": "exclusion",
+          "description": "Exclusion zone (nobody inside during the show).",
+          "type": "string"
+        },
+        {
+          "const": "audience",
+          "description": "Audience zone.",
+          "type": "string"
+        },
+        {
+          "const": "firing",
+          "description": "Firing zone (around the positions).",
+          "type": "string"
+        }
+      ]
+    },
+    "Show": {
+      "additionalProperties": true,
+      "description": "Show metadata block.",
+      "properties": {
+        "author": {
+          "description": "Show author or company.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_with": {
+          "description": "Tool that produced the file, e.g. `\"pyrafx-cli 0.1.0\"`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "Free-form description.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "duration": {
+          "$ref": "#/$defs/Micros",
+          "description": "Total show duration."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable show identifier."
+        },
+        "name": {
+          "description": "Human-readable show name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "duration"
+      ],
+      "type": "object"
+    },
+    "Track": {
+      "additionalProperties": true,
+      "description": "A timeline track.",
+      "properties": {
+        "asset_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Audio asset backing this track (music tracks only)."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable track identifier."
+        },
+        "kind": {
+          "$ref": "#/$defs/TrackKind",
+          "description": "Track kind."
+        },
+        "name": {
+          "description": "Human-readable track name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "TrackKind": {
+      "description": "Kind of timeline track.",
+      "oneOf": [
+        {
+          "const": "music",
+          "description": "Musical track (references an audio asset).",
+          "type": "string"
+        },
+        {
+          "const": "cue",
+          "description": "Pure cue track.",
+          "type": "string"
+        },
+        {
+          "const": "marker",
+          "description": "Marker/annotation track.",
+          "type": "string"
+        }
+      ]
+    },
+    "VelocityDistribution": {
+      "description": "Velocity distribution of ejected particles. All parameters are integer\nmillimeters per second; random draws are driven by the effect `seed`.",
+      "oneOf": [
+        {
+          "description": "Every particle gets exactly this velocity.",
+          "properties": {
+            "distribution": {
+              "const": "constant",
+              "type": "string"
+            },
+            "value": {
+              "$ref": "#/$defs/MmPerSec",
+              "description": "Ejection velocity."
+            }
+          },
+          "required": [
+            "distribution",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Uniform draw in `[min, max]`.",
+          "properties": {
+            "distribution": {
+              "const": "uniform",
+              "type": "string"
+            },
+            "max": {
+              "$ref": "#/$defs/MmPerSec",
+              "description": "Upper bound."
+            },
+            "min": {
+              "$ref": "#/$defs/MmPerSec",
+              "description": "Lower bound."
+            }
+          },
+          "required": [
+            "distribution",
+            "min",
+            "max"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Truncated normal draw with mean and standard deviation.",
+          "properties": {
+            "distribution": {
+              "const": "normal",
+              "type": "string"
+            },
+            "mean": {
+              "$ref": "#/$defs/MmPerSec",
+              "description": "Mean velocity."
+            },
+            "sigma": {
+              "$ref": "#/$defs/MmPerSec",
+              "description": "Standard deviation."
+            }
+          },
+          "required": [
+            "distribution",
+            "mean",
+            "sigma"
+          ],
+          "type": "object"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "description": "Root document of a `.pyra` file.",
+  "properties": {
+    "assets": {
+      "description": "External assets (audio, 3D models, maps, documents).",
+      "items": {
+        "$ref": "#/$defs/Asset"
+      },
+      "type": "array"
+    },
+    "channel_assignments": {
+      "description": "Channel assignments linking cues to device channels.",
+      "items": {
+        "$ref": "#/$defs/ChannelAssignment"
+      },
+      "type": "array"
+    },
+    "cues": {
+      "description": "Cues: what fires, when, from where.",
+      "items": {
+        "$ref": "#/$defs/Cue"
+      },
+      "type": "array"
+    },
+    "devices": {
+      "description": "Firing devices (modules, controllers).",
+      "items": {
+        "$ref": "#/$defs/Device"
+      },
+      "type": "array"
+    },
+    "effects": {
+      "description": "Generic parametric effect definitions.",
+      "items": {
+        "$ref": "#/$defs/EffectDef"
+      },
+      "type": "array"
+    },
+    "format_version": {
+      "description": "Version of the PyraFX format, e.g. `\"0.1\"`.",
+      "type": "string"
+    },
+    "positions": {
+      "description": "Firing positions on the site.",
+      "items": {
+        "$ref": "#/$defs/Position"
+      },
+      "type": "array"
+    },
+    "products": {
+      "description": "Inventory products (concrete purchasable articles).",
+      "items": {
+        "$ref": "#/$defs/Product"
+      },
+      "type": "array"
+    },
+    "safety_zones": {
+      "description": "Safety zones drawn on the site plan.",
+      "items": {
+        "$ref": "#/$defs/SafetyZone"
+      },
+      "type": "array"
+    },
+    "show": {
+      "$ref": "#/$defs/Show",
+      "description": "Show metadata."
+    },
+    "tracks": {
+      "description": "Timeline tracks (music, cues, markers).",
+      "items": {
+        "$ref": "#/$defs/Track"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "format_version",
+    "show"
+  ],
+  "title": "PyraFile",
+  "type": "object"
+}

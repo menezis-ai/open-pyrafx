@@ -1,0 +1,34 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/pyrafx-core",
+    "crates/pyrafx-model",
+    "crates/pyrafx-validation",
+    "crates/pyrafx-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95.0"
+license = "MPL-2.0"
+repository = "https://github.com/menezis-ai/open-pyrafx"
+homepage = "https://menezis.ai"
+authors = ["Menezis SL <contact@menezis.com>"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", default-features = false, features = ["std"] }
+uuid = { version = "1", features = ["v7", "serde"] }
+thiserror = "2"
+schemars = "1"
+unicode-normalization = "0.1"
+clap = { version = "4", features = ["derive"] }
+
+pyrafx-core = { path = "crates/pyrafx-core" }
+pyrafx-model = { path = "crates/pyrafx-model" }
+pyrafx-validation = { path = "crates/pyrafx-validation" }
+
+[profile.release]
+lto = true
+codegen-units = 1

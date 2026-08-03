@@ -1,0 +1,79 @@
+# Architecture — PyraFX
+
+## Repository layout
+
+```
+open-pyrafx/
+├── crates/
+│   ├── pyrafx-core/        # SI primitives, zero floats: Micros(u64), Millimeters(i64), …
+│   ├── pyrafx-model/       # v0.1 entities, canonical serde, migrations, JSON Schema
+│   ├── pyrafx-validation/  # semantic rules E001–E007 / W001–W003
+│   └── pyrafx-cli/         # `pyrafx` binary: validate / inspect / canonicalize / schema
+├── schemas/v0.1/           # generated JSON Schema (CC0), drift-tested in CI
+├── docs/                   # spec (CC0), safety contract, this file
+├── examples/demo.pyra      # golden example (canonical bytes, tested)
+└── fixtures/               # valid & invalid documents (CC0)
+```
+
+Licensing is layered on purpose: **CC0** for the format artifacts (spec,
+schemas, fixtures), **MPL-2.0** for the engine code. The commercial product
+(MenezisFX Studio) lives in a *separate, proprietary* repository — nothing
+proprietary ever lands here.
+
+## ADR-001 — Naming and licensing split
+
+* **PyraFX** names the open standard and its engine. The standard must be
+  adoptable by competitors (that is what kills proprietary lock-in), so the
+  spec is CC0 and the engine is MPL-2.0 (file-level copyleft: improvements
+  to covered files flow back, commercial reuse stays possible).
+* **MenezisFX** names the business (Menezis SL, https://menezis.ai) and the
+  future commercial Studio.
+
+## ADR-002 — Zero floats, integer SI units
+
+Time is `Micros(u64)`; distances `Millimeters(i64)`; angles
+`MilliDegrees(i32)`; masses `Milligrams(u64)`; velocities `MmPerSec(i64)`.
+Rationale: document equality, hashing and simulation must be bit-exact
+across machines and across time. Floats make that unprovable. The cost
+(authors think in SI anyway) is negligible.
+
+## ADR-003 — Single-file container for v0.1
+
+A `.pyra` is one canonical JSON text file. The alternative considered was a
+directory/ZIP bundle (`show/ + assets/…`). Rejected for v0.1 because a
+single file makes hashing, signing, diffing and `git` storage trivial, and
+validation needs no archive layer. Assets are referenced by URI + optional
+SHA-256. A bundle profile (directory or ZIP with a `manifest.json`) is the
+planned v0.2 evolution — it will be an *additional* container, not a format
+break.
+
+## ADR-004 — The schema is generated, never handwritten
+
+`schemas/v0.1/pyrafx.schema.json` is produced by `schemars` from the Rust
+types in `pyrafx-model`. A unit test compares the committed schema to a
+freshly generated one and fails on any byte difference. The Rust types are
+the single source of truth; documentation and schema can lag, CI will say
+so.
+
+## ADR-005 — Lossless foreign extensions
+
+Every entity captures unknown fields (`#[serde(flatten)]` into a sorted map)
+and re-emits them. Rationale: a standard that silently amputates what it
+doesn't understand teaches the industry not to trust it. Round-trip
+fidelity is tested, including with vendor-flavoured fixture data.
+
+## Determinism decisions
+
+* `serde_json` is built **without** `preserve_order` → `Value` maps are
+  `BTreeMap` → canonical key order for free.
+* Canonical strings are NFC-normalized (`unicode-normalization`), keys
+  included.
+* `EffectDef.seed: u64` is part of the format since v0.1, so the future
+  physics engine (M3) has its reproducibility anchor without a format
+  break. PRNG algorithm planned: ChaCha8 (`rand_chacha`).
+
+## What is deliberately NOT here
+
+* No physics/rendering (M3), no GUI (proprietary Studio, separate repo).
+* No hardware control of any kind — see `docs/safety-contract.md`.
+* No vendor import/export dialects (plugins, M5).
