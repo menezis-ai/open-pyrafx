@@ -305,6 +305,10 @@ pub struct Product {
     /// Generic effect this product implements.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effect_id: Option<Id>,
+    /// OpenPyroDB article identifier (e.g. `"opdb:peony-75-red-generic"`),
+    /// linking the product to its eco/chem/acoustic profile for PyraScore.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub openpyrodb_id: Option<String>,
     /// Unit price in cents of `currency`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit_price_cents: Option<u64>,

@@ -1,0 +1,75 @@
+{
+  "openpyrodb_version": "0.1",
+  "source_documents": [
+    {
+      "id": "bbbbbbb1-1111-4111-8111-111111111111",
+      "publisher": "OpenPyroDB community",
+      "dataset_name": "community label photographs",
+      "source_license": "CC0-1.0",
+      "retrieved_at": "2026-08-02T14:30:00Z",
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "id": "bbbbbbb2-2222-4222-8222-222222222222",
+      "publisher": "Laboratoire indépendant PyroTest",
+      "dataset_name": "campaign 2026-07",
+      "source_license": "proprietary",
+      "attribution_text": "PyroTest — reused with written authorization",
+      "retrieved_at": "2026-08-01T09:00:00Z"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "bbbbbbb3-3333-4333-8333-333333333331",
+      "subject": "bbbbbbb4-4444-4444-8444-444444444444",
+      "predicate": "net_explosive_content",
+      "value": { "type": "mass_mg", "value": 120500 },
+      "source_document": "bbbbbbb1-1111-4111-8111-111111111111",
+      "authority": "community_contributor",
+      "method": "label_photograph",
+      "scope": { "kind": "gtin", "gtin": "3760000000012" },
+      "verification": "disputed",
+      "confidence": 400,
+      "created_at": "2026-08-02T14:35:00Z"
+    },
+    {
+      "id": "bbbbbbb3-3333-4333-8333-333333333332",
+      "subject": "bbbbbbb4-4444-4444-8444-444444444444",
+      "predicate": "net_explosive_content",
+      "value": { "type": "mass_mg", "value": 125000 },
+      "source_document": "bbbbbbb2-2222-4222-8222-222222222222",
+      "authority": "independent_laboratory",
+      "method": "laboratory_analysis",
+      "scope": { "kind": "entity" },
+      "verification": "corroborated",
+      "confidence": 950,
+      "created_at": "2026-08-01T09:20:00Z"
+    },
+    {
+      "id": "bbbbbbb3-3333-4333-8333-333333333333",
+      "subject": "bbbbbbb4-4444-4444-8444-444444444444",
+      "predicate": "noise_peak_level",
+      "value": { "type": "noise_mdb", "value": 115000 },
+      "source_document": "bbbbbbb2-2222-4222-8222-222222222222",
+      "authority": "independent_laboratory",
+      "method": "acoustic_measurement",
+      "scope": { "kind": "entity" },
+      "verification": "human_verified",
+      "confidence": 900,
+      "valid_from": "2026-07-20",
+      "created_at": "2026-08-01T09:25:00Z"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "bbbbbbb5-5555-4555-8555-555555555555",
+      "assertion": "bbbbbbb3-3333-4333-8333-333333333331",
+      "reviewer": "moderator-line",
+      "outcome": {
+        "outcome": "dispute",
+        "reason": "OCR misread the label: '120,5 g' vs '125 g' — ambiguous decimal, pending re-photograph"
+      },
+      "created_at": "2026-08-02T18:12:00Z"
+    }
+  ]
+}

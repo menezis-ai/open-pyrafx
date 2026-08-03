@@ -1,0 +1,583 @@
+{
+  "$defs": {
+    "AssertionScope": {
+      "description": "Population an assertion applies to.",
+      "oneOf": [
+        {
+          "description": "Exactly the subject entity.",
+          "properties": {
+            "kind": {
+              "const": "entity",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Any item sold under this GTIN.",
+          "properties": {
+            "gtin": {
+              "description": "The GTIN code.",
+              "type": "string"
+            },
+            "kind": {
+              "const": "gtin",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "gtin"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A specific batch/lot code.",
+          "properties": {
+            "kind": {
+              "const": "lot",
+              "type": "string"
+            },
+            "lot": {
+              "description": "The lot code as printed.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "lot"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A production period (ISO dates, inclusive).",
+          "properties": {
+            "from": {
+              "description": "Start date (ISO 8601).",
+              "type": "string"
+            },
+            "kind": {
+              "const": "period",
+              "type": "string"
+            },
+            "to": {
+              "description": "End date (ISO 8601).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "from",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A jurisdiction (ISO 3166-1 alpha-2).",
+          "properties": {
+            "code": {
+              "description": "Country code (ISO 3166-1 alpha-2).",
+              "type": "string"
+            },
+            "kind": {
+              "const": "jurisdiction",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "code"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Scope not established.",
+          "properties": {
+            "kind": {
+              "const": "unknown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "BatchLot": {
+      "additionalProperties": true,
+      "description": "A production batch. Safety actions (recalls, withdrawals) target lots\nor production periods — without this level the registry would say too\nlittle, or far too much.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable identifier."
+        },
+        "lot_code": {
+          "description": "Lot code as printed, e.g. `\"2026-041\"`.",
+          "type": "string"
+        },
+        "produced_from": {
+          "description": "Production period start (ISO 8601 date).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "produced_until": {
+          "description": "Production period end (ISO 8601 date).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "product": {
+          "$ref": "#/$defs/Id",
+          "description": "The product manufactured in this batch."
+        }
+      },
+      "required": [
+        "id",
+        "product",
+        "lot_code"
+      ],
+      "type": "object"
+    },
+    "CertificationRecord": {
+      "additionalProperties": true,
+      "description": "A certification record attaching a registration number to a certified\ntype, delivered by a notified body, valid over a period.",
+      "properties": {
+        "certified_type": {
+          "$ref": "#/$defs/Id",
+          "description": "The certified type."
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable identifier."
+        },
+        "notified_body": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Notified body that delivered the certification, when known."
+        },
+        "registration_number": {
+          "description": "CE registration number as printed on labels.",
+          "type": "string"
+        },
+        "valid_from": {
+          "description": "Start of validity (ISO 8601 date).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "valid_until": {
+          "description": "End of validity (ISO 8601 date).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "certified_type",
+        "registration_number"
+      ],
+      "type": "object"
+    },
+    "CertifiedArticleType": {
+      "additionalProperties": true,
+      "description": "A pyrotechnic article type covered by a certification.",
+      "properties": {
+        "category": {
+          "description": "Regulatory category code, e.g. `\"F2\"`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable identifier."
+        },
+        "type_designation": {
+          "description": "Type designation as certified, e.g. `\"Batterie 100 coups Orion\"`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type_designation"
+      ],
+      "type": "object"
+    },
+    "CommercialProduct": {
+      "additionalProperties": true,
+      "description": "A commercial product as sold. Identity links to certified types are\nNOT fields of this struct — they are [`IdentityAssertion`]s.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable identifier."
+        },
+        "manufacturer": {
+          "description": "Manufacturer or brand name, when known.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Product name as marketed.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "Id": {
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+      "type": "string"
+    },
+    "IdentityAssertion": {
+      "additionalProperties": true,
+      "description": "An explicit, sourced identity link between two entities — e.g. \"this\ncommercial product is covered by that certified type\". Reuses the\nevidence layer's verification and scope vocabulary: identity is a\nclaim, not a schema parent.",
+      "properties": {
+        "created_at": {
+          "description": "Creation date-time (RFC 3339).",
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable identifier."
+        },
+        "relation": {
+          "$ref": "#/$defs/IdentityRelation",
+          "description": "Kind of identity link."
+        },
+        "scope": {
+          "$ref": "#/$defs/AssertionScope",
+          "description": "Population the link covers (market, period, lot…)."
+        },
+        "source_document": {
+          "$ref": "#/$defs/Id",
+          "description": "Provenance of the claim (a `SourceDocument` in the evidence layer)."
+        },
+        "subject": {
+          "$ref": "#/$defs/Id",
+          "description": "Source entity of the link (e.g. a `CommercialProduct`)."
+        },
+        "target": {
+          "$ref": "#/$defs/Id",
+          "description": "Target entity of the link (e.g. a `CertifiedArticleType`)."
+        },
+        "verification": {
+          "$ref": "#/$defs/VerificationStatus",
+          "description": "Verification state of the link."
+        }
+      },
+      "required": [
+        "id",
+        "subject",
+        "target",
+        "relation",
+        "source_document",
+        "verification",
+        "scope",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "IdentityRelation": {
+      "description": "Kind of identity link between two entities.",
+      "oneOf": [
+        {
+          "const": "certified_as",
+          "description": "Subject is covered by the target certified type.",
+          "type": "string"
+        },
+        {
+          "const": "rebrand_of",
+          "description": "Subject is a rebranding of the target product.",
+          "type": "string"
+        },
+        {
+          "const": "same_article_as",
+          "description": "Subject and target are the same article under different references.",
+          "type": "string"
+        },
+        {
+          "const": "distributed_as",
+          "description": "Subject is distributed under the target reference.",
+          "type": "string"
+        }
+      ]
+    },
+    "MarketPlacement": {
+      "additionalProperties": true,
+      "description": "Placement of a product on a jurisdiction's market by an operator.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable identifier."
+        },
+        "jurisdiction": {
+          "description": "Jurisdiction (ISO 3166-1 alpha-2).",
+          "type": "string"
+        },
+        "operator_name": {
+          "description": "Operator name (importer, distributor…).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "product": {
+          "$ref": "#/$defs/Id",
+          "description": "The product placed on the market."
+        },
+        "role": {
+          "$ref": "#/$defs/PlacementRole",
+          "description": "Operator role."
+        },
+        "valid_from": {
+          "description": "Start of placement (ISO 8601 date).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "valid_until": {
+          "description": "End of placement (ISO 8601 date).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "product",
+        "jurisdiction",
+        "role"
+      ],
+      "type": "object"
+    },
+    "NotifiedBody": {
+      "additionalProperties": true,
+      "description": "An EU notified body.",
+      "properties": {
+        "country": {
+          "description": "Country (ISO 3166-1 alpha-2).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable identifier."
+        },
+        "name": {
+          "description": "Official name.",
+          "type": "string"
+        },
+        "nando_number": {
+          "description": "NANDO number, when known.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    },
+    "PackageVariant": {
+      "additionalProperties": true,
+      "description": "One sales packaging of a product. **The GTIN lives here**: a unit, a\ncarton and a country-specific relabelling are distinct variants of the\nsame article.",
+      "properties": {
+        "description": {
+          "description": "Packaging description, e.g. `\"carton de 6\"`, `\"blister FR\"`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "gtin": {
+          "description": "GTIN of this sales unit, when barcoded.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable identifier."
+        },
+        "market": {
+          "description": "Market this packaging targets (ISO 3166-1 alpha-2).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "product": {
+          "$ref": "#/$defs/Id",
+          "description": "The commercial product packaged."
+        }
+      },
+      "required": [
+        "id",
+        "product"
+      ],
+      "type": "object"
+    },
+    "PlacementRole": {
+      "description": "Role of an economic operator placing a product on a market.",
+      "oneOf": [
+        {
+          "const": "manufacturer",
+          "description": "The manufacturer.",
+          "type": "string"
+        },
+        {
+          "const": "importer",
+          "description": "An importer into the jurisdiction.",
+          "type": "string"
+        },
+        {
+          "const": "distributor",
+          "description": "A distributor.",
+          "type": "string"
+        }
+      ]
+    },
+    "VerificationStatus": {
+      "description": "Verification state of an assertion. `Disputed` blocks publication of a\nresolved projection; `Superseded`/`Rejected` retire the assertion.",
+      "oneOf": [
+        {
+          "const": "unreviewed",
+          "description": "Not yet looked at by anyone.",
+          "type": "string"
+        },
+        {
+          "const": "machine_extracted",
+          "description": "Extracted by a machine (OCR, parser), awaiting human review.",
+          "type": "string"
+        },
+        {
+          "const": "human_verified",
+          "description": "Confirmed by one human reviewer.",
+          "type": "string"
+        },
+        {
+          "const": "corroborated",
+          "description": "Confirmed by two concordant human reviews (publication grade).",
+          "type": "string"
+        },
+        {
+          "const": "disputed",
+          "description": "Contradicted by a reviewer; resolution is blocked.",
+          "type": "string"
+        },
+        {
+          "const": "superseded",
+          "description": "Replaced by a newer assertion.",
+          "type": "string"
+        },
+        {
+          "const": "rejected",
+          "description": "Withdrawn as invalid.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "description": "Root of an OpenPyroDB identity dataset (one JSON file).",
+  "properties": {
+    "batch_lots": {
+      "description": "Production batches.",
+      "items": {
+        "$ref": "#/$defs/BatchLot"
+      },
+      "type": "array"
+    },
+    "certification_records": {
+      "description": "Certification records (CE registrations).",
+      "items": {
+        "$ref": "#/$defs/CertificationRecord"
+      },
+      "type": "array"
+    },
+    "certified_types": {
+      "description": "Certified pyrotechnic article types.",
+      "items": {
+        "$ref": "#/$defs/CertifiedArticleType"
+      },
+      "type": "array"
+    },
+    "identity_assertions": {
+      "description": "Explicit identity links between entities.",
+      "items": {
+        "$ref": "#/$defs/IdentityAssertion"
+      },
+      "type": "array"
+    },
+    "market_placements": {
+      "description": "Market placements per jurisdiction.",
+      "items": {
+        "$ref": "#/$defs/MarketPlacement"
+      },
+      "type": "array"
+    },
+    "notified_bodies": {
+      "description": "EU notified bodies.",
+      "items": {
+        "$ref": "#/$defs/NotifiedBody"
+      },
+      "type": "array"
+    },
+    "openpyrodb_version": {
+      "description": "OpenPyroDB format version, e.g. `\"0.1\"`.",
+      "type": "string"
+    },
+    "package_variants": {
+      "description": "Package variants (GTIN carriers).",
+      "items": {
+        "$ref": "#/$defs/PackageVariant"
+      },
+      "type": "array"
+    },
+    "products": {
+      "description": "Commercial products.",
+      "items": {
+        "$ref": "#/$defs/CommercialProduct"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "openpyrodb_version"
+  ],
+  "title": "IdentityDocument",
+  "type": "object"
+}

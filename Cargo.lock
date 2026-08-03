@@ -226,7 +226,9 @@ dependencies = [
  "clap",
  "pyrafx-core",
  "pyrafx-diff",
+ "pyrafx-evidence",
  "pyrafx-export",
+ "pyrafx-identity",
  "pyrafx-model",
  "pyrafx-validation",
  "serde",
@@ -255,12 +257,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "pyrafx-evidence"
+version = "0.1.0"
+dependencies = [
+ "pyrafx-core",
+ "pyrafx-model",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "pyrafx-export"
 version = "0.1.0"
 dependencies = [
  "pyrafx-core",
  "pyrafx-model",
  "thiserror",
+]
+
+[[package]]
+name = "pyrafx-identity"
+version = "0.1.0"
+dependencies = [
+ "pyrafx-core",
+ "pyrafx-evidence",
+ "pyrafx-model",
+ "schemars",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

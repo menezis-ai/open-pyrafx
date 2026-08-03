@@ -637,6 +637,13 @@
           "description": "Product name.",
           "type": "string"
         },
+        "openpyrodb_id": {
+          "description": "OpenPyroDB article identifier (e.g. `\"opdb:peony-75-red-generic\"`),\nlinking the product to its eco/chem/acoustic profile for PyraScore.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "unit_price_cents": {
           "description": "Unit price in cents of `currency`.",
           "format": "uint64",

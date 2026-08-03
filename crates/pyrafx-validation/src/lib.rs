@@ -563,6 +563,7 @@ mod tests {
             manufacturer: None,
             caliber: None,
             effect_id: Some(id(20)),
+            openpyrodb_id: None,
             unit_price_cents: None,
             currency: None,
             extensions: Default::default(),

@@ -50,7 +50,12 @@ enum Command {
         output: Option<PathBuf>,
     },
     /// Prints the JSON Schema of the format (canonical form).
-    Schema,
+    Schema {
+        /// Also print an OpenPyroDB dataset schema instead of the .pyra
+        /// schema: "evidence" or "identity".
+        #[arg(long)]
+        openpyrodb: Option<String>,
+    },
     /// Canonical, identity-based diff between two .pyra shows.
     /// Exit codes: 0 identical, 1 differences found, 2 I/O or parse failure.
     Diff {
@@ -81,7 +86,7 @@ fn main() -> ExitCode {
         Command::Validate { file, json } => cmd_validate(&file, json),
         Command::Inspect { file, json } => cmd_inspect(&file, json),
         Command::Canonicalize { file, output } => cmd_canonicalize(&file, output),
-        Command::Schema => cmd_schema(),
+        Command::Schema { openpyrodb } => cmd_schema(openpyrodb.as_deref()),
         Command::Diff {
             file_a,
             file_b,
@@ -238,8 +243,17 @@ fn cmd_canonicalize(file: &PathBuf, output: Option<PathBuf>) -> ExitCode {
     ExitCode::from(EXIT_OK)
 }
 
-fn cmd_schema() -> ExitCode {
-    match pyrafx_model::json_schema_string() {
+fn cmd_schema(openpyrodb: Option<&str>) -> ExitCode {
+    let generated = match openpyrodb {
+        None => pyrafx_model::json_schema_string(),
+        Some("evidence") => pyrafx_evidence::evidence_schema_string(),
+        Some("identity") => pyrafx_identity::identity_schema_string(),
+        Some(other) => {
+            eprintln!("error: unknown OpenPyroDB schema '{other}' (available: evidence, identity)");
+            return ExitCode::from(EXIT_IO_OR_PARSE);
+        }
+    };
+    match generated {
         Ok(schema) => {
             print!("{schema}");
             ExitCode::from(EXIT_OK)

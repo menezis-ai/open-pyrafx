@@ -80,6 +80,8 @@ crates/
 ├── pyrafx-validation/  # semantic rules E001–E007 / W001–W007 (collision matrix)
 ├── pyrafx-diff/        # identity-based show diff
 ├── pyrafx-export/      # vendor-neutral exporters (generic-csv)
+├── pyrafx-evidence/    # OpenPyroDB: sourced assertions, reviews, deterministic resolve
+├── pyrafx-identity/    # OpenPyroDB: certified types, products, GTIN variants, lots
 └── pyrafx-cli/         # validate / inspect / canonicalize / schema / diff / export
 ```
 
@@ -99,7 +101,9 @@ coverage. The committed JSON Schema is drift-tested against the Rust model.
 
 * **M0/M1 — done**: format v0.1, engine, `pyrafx validate/inspect/schema`.
 * **M2 — done**: `pyrafx diff`, generic CSV export, channel-collision matrix
-  (W004–W007). Remaining: `pyrafx-eco` (PyraScore).
+  (W004–W007), OpenPyroDB foundations (evidence + identity layers,
+  `docs/openpyrodb.md`). Scoring (`pyrafx-scoring`) comes after the
+  registry connectors.
 * **M3**: parametric physics (seeded) + safety engine (fallout cone, wind
   drift, one-click safety plan).
 * **M4**: MenezisFX Studio (commercial, separate repository).

@@ -265,6 +265,7 @@ mod tests {
             manufacturer: None,
             caliber: Some(Millimeters::new(75)),
             effect_id: Some(id(20)),
+            openpyrodb_id: None,
             unit_price_cents: None,
             currency: None,
             extensions: Default::default(),
