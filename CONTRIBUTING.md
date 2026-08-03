@@ -13,8 +13,9 @@ Rust practice.
 * **Licensing.** Contributions to `crates/` are MPL-2.0; contributions to
   `docs/spec/`, `schemas/`, `fixtures/`, `examples/` are CC0. By submitting
   you agree to this split.
-* **Signed commits** are required on `main` (SSH signatures enforced by
-  branch ruleset).
+* **Signed commits** are the project policy (SSH via Secure Enclave). GitHub
+  signature enforcement on `main` will be activated once the project's
+  committer email is verified on the account.
 * **Format changes start with the spec.** A PR touching validation
   semantics or the document model must update `docs/spec/v0.1.md` (or open
   `v0.2`) and regenerate the schema:
