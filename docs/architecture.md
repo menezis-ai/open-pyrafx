@@ -10,8 +10,12 @@ open-pyrafx/
 │   ├── pyrafx-validation/  # semantic rules E001–E007 / W001–W007 (channel collision matrix)
 │   ├── pyrafx-diff/        # identity-based, field-level show diff (M2)
 │   ├── pyrafx-export/      # vendor-neutral exporters behind a trait; generic-csv dialect (M2)
+│   ├── pyrafx-evidence/    # OpenPyroDB: sourced assertions, reviews, deterministic resolve (M2)
+│   ├── pyrafx-identity/    # OpenPyroDB: certified types, products, GTIN variants, lots (M2)
 │   └── pyrafx-cli/         # `pyrafx` binary: validate / inspect / canonicalize / schema / diff / export
 ├── schemas/v0.1/           # generated JSON Schema (CC0), drift-tested in CI
+├── schemas/openpyrodb/v0.1/# generated OpenPyroDB schemas — evidence + identity (CC0)
+├── data/openpyrodb/v0.1/   # OpenPyroDB datasets (CC0 when community-created)
 ├── docs/                   # spec (CC0), safety contract, this file
 ├── examples/demo.pyra      # golden example (canonical bytes, tested)
 └── fixtures/               # valid & invalid documents (CC0)

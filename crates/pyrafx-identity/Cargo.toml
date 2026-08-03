@@ -1,0 +1,18 @@
+[package]
+name = "pyrafx-identity"
+description = "OpenPyroDB identity layer: certified types, commercial products, package variants, lots, explicit identity assertions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[dependencies]
+pyrafx-core = { workspace = true }
+pyrafx-model = { workspace = true }
+pyrafx-evidence = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+schemars = { workspace = true }

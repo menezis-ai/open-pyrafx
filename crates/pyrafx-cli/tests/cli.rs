@@ -150,6 +150,25 @@ fn schema_output_is_valid_json_with_title_fields() {
 }
 
 #[test]
+fn schema_openpyrodb_variants() {
+    for (kind, needle) in [("evidence", "assertions"), ("identity", "package_variants")] {
+        let out = pyrafx()
+            .args(["schema", "--openpyrodb", kind])
+            .output()
+            .expect("run pyrafx");
+        assert_eq!(out.status.code(), Some(0), "kind {kind}");
+        let schema: serde_json::Value =
+            serde_json::from_slice(&out.stdout).expect("schema is JSON");
+        assert!(schema.to_string().contains(needle), "kind {kind}");
+    }
+    let out = pyrafx()
+        .args(["schema", "--openpyrodb", "nope"])
+        .output()
+        .expect("run pyrafx");
+    assert_eq!(out.status.code(), Some(2));
+}
+
+#[test]
 fn canonicalize_is_idempotent_on_demo() {
     let first = pyrafx()
         .args(["canonicalize"])

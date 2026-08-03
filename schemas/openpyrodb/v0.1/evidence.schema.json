@@ -1,0 +1,691 @@
+{
+  "$defs": {
+    "Assertion": {
+      "additionalProperties": true,
+      "description": "One sourced fact about an entity.",
+      "properties": {
+        "authority": {
+          "$ref": "#/$defs/EvidenceAuthority",
+          "description": "Authority behind the source."
+        },
+        "confidence": {
+          "description": "Milli-confidence of the source chain, 0–1000 (informational;\nresolution policy ranks verification status first).",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "created_at": {
+          "description": "Creation date-time (RFC 3339).",
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable assertion identifier."
+        },
+        "method": {
+          "$ref": "#/$defs/EvidenceMethod",
+          "description": "Production method."
+        },
+        "predicate": {
+          "$ref": "#/$defs/Predicate",
+          "description": "What kind of fact this is."
+        },
+        "scope": {
+          "$ref": "#/$defs/AssertionScope",
+          "description": "Population the assertion covers."
+        },
+        "source_document": {
+          "$ref": "#/$defs/Id",
+          "description": "Provenance of the fact."
+        },
+        "subject": {
+          "$ref": "#/$defs/Id",
+          "description": "Entity the fact is about (a `CommercialProduct`, `PackageVariant`…\nfrom `pyrafx-identity`, or any external entity)."
+        },
+        "valid_from": {
+          "description": "Start of validity (ISO 8601 date).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "valid_until": {
+          "description": "End of validity (ISO 8601 date).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/TypedValue",
+          "description": "The asserted value."
+        },
+        "verification": {
+          "$ref": "#/$defs/VerificationStatus",
+          "description": "Verification state."
+        }
+      },
+      "required": [
+        "id",
+        "subject",
+        "predicate",
+        "value",
+        "source_document",
+        "authority",
+        "method",
+        "scope",
+        "verification",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "AssertionScope": {
+      "description": "Population an assertion applies to.",
+      "oneOf": [
+        {
+          "description": "Exactly the subject entity.",
+          "properties": {
+            "kind": {
+              "const": "entity",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Any item sold under this GTIN.",
+          "properties": {
+            "gtin": {
+              "description": "The GTIN code.",
+              "type": "string"
+            },
+            "kind": {
+              "const": "gtin",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "gtin"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A specific batch/lot code.",
+          "properties": {
+            "kind": {
+              "const": "lot",
+              "type": "string"
+            },
+            "lot": {
+              "description": "The lot code as printed.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "lot"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A production period (ISO dates, inclusive).",
+          "properties": {
+            "from": {
+              "description": "Start date (ISO 8601).",
+              "type": "string"
+            },
+            "kind": {
+              "const": "period",
+              "type": "string"
+            },
+            "to": {
+              "description": "End date (ISO 8601).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "from",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A jurisdiction (ISO 3166-1 alpha-2).",
+          "properties": {
+            "code": {
+              "description": "Country code (ISO 3166-1 alpha-2).",
+              "type": "string"
+            },
+            "kind": {
+              "const": "jurisdiction",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "code"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Scope not established.",
+          "properties": {
+            "kind": {
+              "const": "unknown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "EvidenceAuthority": {
+      "description": "Who stands behind an assertion.",
+      "oneOf": [
+        {
+          "const": "public_authority",
+          "description": "Market-surveillance or regulatory authority.",
+          "type": "string"
+        },
+        {
+          "const": "notified_body",
+          "description": "EU notified body.",
+          "type": "string"
+        },
+        {
+          "const": "economic_operator",
+          "description": "Manufacturer, importer or distributor.",
+          "type": "string"
+        },
+        {
+          "const": "independent_laboratory",
+          "description": "Independent test laboratory.",
+          "type": "string"
+        },
+        {
+          "const": "community_contributor",
+          "description": "Community contributor.",
+          "type": "string"
+        },
+        {
+          "const": "inference_engine",
+          "description": "Automated inference (weakest authority).",
+          "type": "string"
+        }
+      ]
+    },
+    "EvidenceMethod": {
+      "description": "How the assertion was produced.",
+      "oneOf": [
+        {
+          "const": "registry_import",
+          "description": "Bulk import from a public registry.",
+          "type": "string"
+        },
+        {
+          "const": "signed_document",
+          "description": "Signed document (declaration of conformity, certificate).",
+          "type": "string"
+        },
+        {
+          "const": "label_photograph",
+          "description": "Photograph of the physical label.",
+          "type": "string"
+        },
+        {
+          "const": "barcode_scan",
+          "description": "Barcode/GTIN scan.",
+          "type": "string"
+        },
+        {
+          "const": "laboratory_analysis",
+          "description": "Laboratory chemical analysis.",
+          "type": "string"
+        },
+        {
+          "const": "acoustic_measurement",
+          "description": "Calibrated acoustic measurement.",
+          "type": "string"
+        },
+        {
+          "const": "manual_research",
+          "description": "Manual bibliographic research.",
+          "type": "string"
+        },
+        {
+          "const": "statistical_inference",
+          "description": "Statistical inference (weakest method).",
+          "type": "string"
+        }
+      ]
+    },
+    "Id": {
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+      "type": "string"
+    },
+    "Predicate": {
+      "description": "What an assertion is about, expressed as a predicate over an entity.",
+      "oneOf": [
+        {
+          "const": "net_explosive_content",
+          "description": "Net explosive content (mass).",
+          "type": "string"
+        },
+        {
+          "const": "safety_distance",
+          "description": "Minimum safety distance.",
+          "type": "string"
+        },
+        {
+          "const": "article_category",
+          "description": "Regulatory article category (F1–F4, P1, P2, T1, T2…).",
+          "type": "string"
+        },
+        {
+          "const": "noise_peak_level",
+          "description": "Peak acoustic level.",
+          "type": "string"
+        },
+        {
+          "const": "contains_substance",
+          "description": "Presence and mass of a chemical substance.",
+          "type": "string"
+        },
+        {
+          "const": "ce_registration_number",
+          "description": "CE registration number.",
+          "type": "string"
+        },
+        {
+          "const": "gtin",
+          "description": "Global Trade Item Number.",
+          "type": "string"
+        },
+        {
+          "const": "sku",
+          "description": "Stock-keeping unit.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Predicate outside the controlled vocabulary.",
+          "properties": {
+            "custom": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "custom"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Review": {
+      "additionalProperties": true,
+      "description": "A human review, part of the double-validation workflow for critical\nfields (CE number, category, NEC): one machine extraction plus two\nconcordant human reviews make a [`VerificationStatus::Corroborated`].",
+      "properties": {
+        "assertion": {
+          "$ref": "#/$defs/Id",
+          "description": "Reviewed assertion."
+        },
+        "created_at": {
+          "description": "Review date-time (RFC 3339).",
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable review identifier."
+        },
+        "outcome": {
+          "$ref": "#/$defs/ReviewOutcome",
+          "description": "Review outcome."
+        },
+        "reviewer": {
+          "description": "Reviewer identifier (contributor pseudonym).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "assertion",
+        "reviewer",
+        "outcome",
+        "created_at"
+      ],
+      "type": "object"
+    },
+    "ReviewOutcome": {
+      "description": "Outcome of a human review of an assertion.",
+      "oneOf": [
+        {
+          "description": "The reviewer confirms the asserted value.",
+          "properties": {
+            "outcome": {
+              "const": "confirm",
+              "type": "string"
+            }
+          },
+          "required": [
+            "outcome"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The reviewer asserts a different value.",
+          "properties": {
+            "outcome": {
+              "const": "correct",
+              "type": "string"
+            },
+            "value": {
+              "$ref": "#/$defs/TypedValue",
+              "description": "The corrected value."
+            }
+          },
+          "required": [
+            "outcome",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The reviewer disputes the assertion (blocks publication).",
+          "properties": {
+            "outcome": {
+              "const": "dispute",
+              "type": "string"
+            },
+            "reason": {
+              "description": "Why the assertion is disputed.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "outcome",
+            "reason"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "SourceDocument": {
+      "additionalProperties": true,
+      "description": "Provenance and licensing of an imported or community-produced source.\n\nThe license fields are normative: a dataset built from RappelConso is\nredistributed under Licence Ouverte 2.0 with attribution, never\nsilently relicensed to CC0.",
+      "properties": {
+        "attribution_text": {
+          "description": "Attribution text required by the license, when any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dataset_name": {
+          "description": "Dataset or document name, e.g. `\"RappelConso V2\"`.",
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/$defs/Id",
+          "description": "Stable source identifier."
+        },
+        "publisher": {
+          "description": "Publishing organization, e.g. `\"DGCCRF\"`.",
+          "type": "string"
+        },
+        "retrieved_at": {
+          "description": "Retrieval date-time (RFC 3339).",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "Lowercase hex SHA-256 of the immutable raw snapshot, when archived.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_license": {
+          "description": "SPDX-style license expression, e.g. `\"CC0-1.0\"`, `\"etalab-2.0\"`,\n`\"proprietary\"`.",
+          "type": "string"
+        },
+        "source_updated_at": {
+          "description": "Last update date published by the source (ISO 8601).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_uri": {
+          "description": "Canonical URI of the source.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "publisher",
+        "dataset_name",
+        "source_license",
+        "retrieved_at"
+      ],
+      "type": "object"
+    },
+    "TypedValue": {
+      "description": "Typed value carried by an assertion. Integer units only — the same\nzero-float doctrine as the `.pyra` format. Serialized adjacently:\n`{\"type\": \"mass_mg\", \"value\": 120500}`.",
+      "oneOf": [
+        {
+          "description": "Free or coded text (category, registration number, GTIN…).",
+          "properties": {
+            "type": {
+              "const": "text",
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Mass in milligrams.",
+          "properties": {
+            "type": {
+              "const": "mass_mg",
+              "type": "string"
+            },
+            "value": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Distance in millimeters.",
+          "properties": {
+            "type": {
+              "const": "distance_mm",
+              "type": "string"
+            },
+            "value": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Acoustic level in milli-dB at the documented reference distance.",
+          "properties": {
+            "type": {
+              "const": "noise_mdb",
+              "type": "string"
+            },
+            "value": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Boolean fact.",
+          "properties": {
+            "type": {
+              "const": "bool",
+              "type": "string"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Mass of one chemical substance.",
+          "properties": {
+            "type": {
+              "const": "substance_mass",
+              "type": "string"
+            },
+            "value": {
+              "properties": {
+                "mass_mg": {
+                  "description": "Mass in milligrams.",
+                  "format": "uint64",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "substance_id": {
+                  "description": "Substance identifier in the registry vocabulary.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "substance_id",
+                "mass_mg"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "type",
+            "value"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "VerificationStatus": {
+      "description": "Verification state of an assertion. `Disputed` blocks publication of a\nresolved projection; `Superseded`/`Rejected` retire the assertion.",
+      "oneOf": [
+        {
+          "const": "unreviewed",
+          "description": "Not yet looked at by anyone.",
+          "type": "string"
+        },
+        {
+          "const": "machine_extracted",
+          "description": "Extracted by a machine (OCR, parser), awaiting human review.",
+          "type": "string"
+        },
+        {
+          "const": "human_verified",
+          "description": "Confirmed by one human reviewer.",
+          "type": "string"
+        },
+        {
+          "const": "corroborated",
+          "description": "Confirmed by two concordant human reviews (publication grade).",
+          "type": "string"
+        },
+        {
+          "const": "disputed",
+          "description": "Contradicted by a reviewer; resolution is blocked.",
+          "type": "string"
+        },
+        {
+          "const": "superseded",
+          "description": "Replaced by a newer assertion.",
+          "type": "string"
+        },
+        {
+          "const": "rejected",
+          "description": "Withdrawn as invalid.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "description": "Root of an OpenPyroDB evidence dataset (one JSON file).",
+  "properties": {
+    "assertions": {
+      "description": "Sourced facts.",
+      "items": {
+        "$ref": "#/$defs/Assertion"
+      },
+      "type": "array"
+    },
+    "openpyrodb_version": {
+      "description": "OpenPyroDB format version, e.g. `\"0.1\"`.",
+      "type": "string"
+    },
+    "reviews": {
+      "description": "Human reviews of assertions (double-validation workflow).",
+      "items": {
+        "$ref": "#/$defs/Review"
+      },
+      "type": "array"
+    },
+    "source_documents": {
+      "description": "Provenance descriptors referenced by assertions and reviews.",
+      "items": {
+        "$ref": "#/$defs/SourceDocument"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "openpyrodb_version"
+  ],
+  "title": "EvidenceDocument",
+  "type": "object"
+}

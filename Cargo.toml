@@ -6,6 +6,8 @@ members = [
     "crates/pyrafx-validation",
     "crates/pyrafx-diff",
     "crates/pyrafx-export",
+    "crates/pyrafx-evidence",
+    "crates/pyrafx-identity",
     "crates/pyrafx-cli",
 ]
 
@@ -32,6 +34,8 @@ pyrafx-model = { path = "crates/pyrafx-model" }
 pyrafx-validation = { path = "crates/pyrafx-validation" }
 pyrafx-diff = { path = "crates/pyrafx-diff" }
 pyrafx-export = { path = "crates/pyrafx-export" }
+pyrafx-evidence = { path = "crates/pyrafx-evidence" }
+pyrafx-identity = { path = "crates/pyrafx-identity" }
 
 [profile.release]
 lto = true
