@@ -101,6 +101,19 @@ fn validate_json_report_shape() {
 }
 
 #[test]
+fn validate_warns_on_rapid_shells_but_exits_0() {
+    let out = pyrafx()
+        .args(["validate"])
+        .arg(fixture("fixtures/valid/rapid-shells.pyra"))
+        .output()
+        .expect("run pyrafx");
+    assert_eq!(out.status.code(), Some(0));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("W004"), "stdout: {stdout}");
+    assert!(stdout.contains("0 error(s), 1 warning(s)"));
+}
+
+#[test]
 fn inspect_summarizes_demo_show() {
     let out = pyrafx()
         .args(["inspect"])
