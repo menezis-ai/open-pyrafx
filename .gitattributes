@@ -1,0 +1,3 @@
+# Canonical line endings: the .pyra canonical form is LF-only (spec §6).
+# Force LF checkout on every platform, overriding core.autocrlf.
+* text=auto eol=lf
