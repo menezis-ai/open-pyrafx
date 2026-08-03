@@ -345,6 +345,11 @@ pub struct Position {
     pub name: String,
     /// Coordinates on the site reference frame.
     pub coordinates: Point3,
+    /// Minimum interval between two shots that reuse this position's tubes
+    /// (manual reload of shells). Absent = the default window documented in
+    /// `docs/spec/v0.1.md` (rule W004) applies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reload_time: Option<Micros>,
     /// Free-form annotation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
@@ -374,6 +379,11 @@ pub struct Device {
     pub kind: DeviceKind,
     /// Number of firing channels.
     pub channel_count: u32,
+    /// Minimum interval between two pulses fired by this device (capacitor
+    /// recharge on stepper modules). Absent = no constraint declared and
+    /// validation rule W005 stays off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channel_recharge: Option<Micros>,
     /// Free-form protocol hint (e.g. `"generic-csv"`). The format stays
     /// vendor-neutral: vendor dialects live in export plugins.
     #[serde(default, skip_serializing_if = "Option::is_none")]

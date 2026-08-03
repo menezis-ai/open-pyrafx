@@ -202,6 +202,17 @@
           "minimum": 0,
           "type": "integer"
         },
+        "channel_recharge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Micros"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Minimum interval between two pulses fired by this device (capacitor\nrecharge on stepper modules). Absent = no constraint declared and\nvalidation rule W005 stays off."
+        },
         "id": {
           "$ref": "#/$defs/Id",
           "description": "Stable device identifier."
@@ -558,6 +569,17 @@
             "string",
             "null"
           ]
+        },
+        "reload_time": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Micros"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Minimum interval between two shots that reuse this position's tubes\n(manual reload of shells). Absent = the default window documented in\n`docs/spec/v0.1.md` (rule W004) applies."
         }
       },
       "required": [

@@ -7,10 +7,15 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use pyrafx_core::Id;
-use pyrafx_model::PyraFile;
+use pyrafx_core::{Id, Micros};
+use pyrafx_model::{DeviceKind, EffectFamily, PyraFile};
 use schemars::JsonSchema;
 use serde::Serialize;
+
+/// Default minimum interval between two shell shots reusing one position's
+/// tubes (rule W004). Overridable per position with `Position.reload_time`.
+/// Documented in `docs/spec/v0.1.md` § Validation rules.
+pub const DEFAULT_POSITION_RELOAD: Micros = Micros::from_seconds(5);
 
 /// Severity of a [`Diagnostic`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
@@ -102,6 +107,10 @@ pub fn validate(doc: &PyraFile) -> ValidationReport {
     check_time_ordering(&mut diagnostics, doc);
     check_show_duration(&mut diagnostics, doc);
     check_unassigned_products(&mut diagnostics, doc);
+    check_position_reload(&mut diagnostics, doc);
+    check_device_recharge(&mut diagnostics, doc);
+    check_total_channel_capacity(&mut diagnostics, doc);
+    check_quantity_vs_channels(&mut diagnostics, doc);
 
     ValidationReport { diagnostics }
 }
@@ -345,6 +354,157 @@ fn check_unassigned_products(diagnostics: &mut Vec<Diagnostic>, doc: &PyraFile) 
     }
 }
 
+/// W004 — two shell shots reusing the same position within the reload
+/// window. Only `shell` and `custom` effects consume a mortar tube;
+/// mines, comets and fountains are single-shot articles. The window is
+/// `Position.reload_time`, or [`DEFAULT_POSITION_RELOAD`] when undeclared.
+fn check_position_reload(diagnostics: &mut Vec<Diagnostic>, doc: &PyraFile) {
+    let families: HashMap<Id, EffectFamily> =
+        doc.effects.iter().map(|e| (e.id, e.family)).collect();
+    let reload: HashMap<Id, Micros> = doc
+        .positions
+        .iter()
+        .map(|p| (p.id, p.reload_time.unwrap_or(DEFAULT_POSITION_RELOAD)))
+        .collect();
+
+    let mut shots_by_position: BTreeMap<Id, Vec<(Micros, Id, usize)>> = BTreeMap::new();
+    for (i, cue) in doc.cues.iter().enumerate() {
+        let Some(family) = families.get(&cue.effect_id) else {
+            continue; // unknown effect: reported by E002
+        };
+        if !matches!(family, EffectFamily::Shell | EffectFamily::Custom) {
+            continue;
+        }
+        if !reload.contains_key(&cue.position_id) {
+            continue; // unknown position: reported by E002
+        }
+        shots_by_position
+            .entry(cue.position_id)
+            .or_default()
+            .push((cue.time, cue.id, i));
+    }
+
+    for (position_id, mut shots) in shots_by_position {
+        let window = reload[&position_id];
+        shots.sort_by_key(|(time, id, _)| (*time, *id));
+        for pair in shots.windows(2) {
+            let (prev_time, prev_id, _) = pair[0];
+            let (time, id, index) = pair[1];
+            let delta = time.saturating_sub(prev_time);
+            if delta < window {
+                diagnostics.push(Diagnostic::warning(
+                    "W004",
+                    format!("cues[{index}]"),
+                    format!(
+                        "cue {id} fires from position {position_id} {} µs after cue {prev_id}, \
+                         within the reload window of {} µs",
+                        delta.get(),
+                        window.get()
+                    ),
+                ));
+            }
+        }
+    }
+}
+
+/// W005 — two shots fired by the same device within its recharge window.
+/// Only devices that declare `channel_recharge` are checked (modern
+/// capacitor-discharge modules fire every channel simultaneously and never
+/// declare one).
+fn check_device_recharge(diagnostics: &mut Vec<Diagnostic>, doc: &PyraFile) {
+    let recharge: HashMap<Id, Micros> = doc
+        .devices
+        .iter()
+        .filter_map(|d| d.channel_recharge.map(|r| (d.id, r)))
+        .collect();
+    if recharge.is_empty() {
+        return;
+    }
+    let cue_time: HashMap<Id, Micros> = doc.cues.iter().map(|c| (c.id, c.time)).collect();
+
+    let mut shots_by_device: BTreeMap<Id, Vec<(Micros, Id, usize)>> = BTreeMap::new();
+    for (i, assignment) in doc.channel_assignments.iter().enumerate() {
+        if !recharge.contains_key(&assignment.device_id) {
+            continue;
+        }
+        let Some(&time) = cue_time.get(&assignment.cue_id) else {
+            continue; // unknown cue: reported by E003
+        };
+        shots_by_device
+            .entry(assignment.device_id)
+            .or_default()
+            .push((time, assignment.cue_id, i));
+    }
+
+    for (device_id, mut shots) in shots_by_device {
+        let window = recharge[&device_id];
+        shots.sort_by_key(|(time, id, _)| (*time, *id));
+        for pair in shots.windows(2) {
+            let (prev_time, prev_id, _) = pair[0];
+            let (time, id, index) = pair[1];
+            let delta = time.saturating_sub(prev_time);
+            if delta < window {
+                diagnostics.push(Diagnostic::warning(
+                    "W005",
+                    format!("channel_assignments[{index}]"),
+                    format!(
+                        "cue {id} fires on device {device_id} {} µs after cue {prev_id}, \
+                         within the channel recharge window of {} µs",
+                        delta.get(),
+                        window.get()
+                    ),
+                ));
+            }
+        }
+    }
+}
+
+/// W006 — the show needs more firing channels than the firing modules
+/// provide (one channel per cue).
+fn check_total_channel_capacity(diagnostics: &mut Vec<Diagnostic>, doc: &PyraFile) {
+    let total: u64 = doc
+        .devices
+        .iter()
+        .filter(|d| d.kind == DeviceKind::FiringModule)
+        .map(|d| u64::from(d.channel_count))
+        .sum();
+    let needed = doc.cues.len() as u64;
+    if needed > total {
+        diagnostics.push(Diagnostic::warning(
+            "W006",
+            "cues".to_owned(),
+            format!(
+                "show needs {needed} firing channels (one per cue) but firing modules \
+                 provide {total}"
+            ),
+        ));
+    }
+}
+
+/// W007 — a product cue firing several articles simultaneously needs at
+/// least `quantity` wired channels (one e-match per article). Series
+/// wiring on a single channel exists in the field, hence a warning.
+fn check_quantity_vs_channels(diagnostics: &mut Vec<Diagnostic>, doc: &PyraFile) {
+    let mut channels_per_cue: HashMap<Id, u32> = HashMap::new();
+    for assignment in &doc.channel_assignments {
+        *channels_per_cue.entry(assignment.cue_id).or_insert(0) += 1;
+    }
+    for (i, cue) in doc.cues.iter().enumerate() {
+        let wired = channels_per_cue.get(&cue.id).copied().unwrap_or(0);
+        if cue.product_id.is_some() && wired > 0 && wired < cue.quantity {
+            diagnostics.push(Diagnostic::warning(
+                "W007",
+                format!("cues[{i}]"),
+                format!(
+                    "cue {} fires {} article(s) through {} channel(s); \
+                     one e-match per article expected",
+                    cue.id, cue.quantity, wired
+                ),
+            ));
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -393,6 +553,7 @@ mod tests {
                 y: 0.into(),
                 z: 0.into(),
             },
+            reload_time: None,
             notes: None,
             extensions: Default::default(),
         });
@@ -411,6 +572,7 @@ mod tests {
             name: "Module 1".to_owned(),
             kind: DeviceKind::FiringModule,
             channel_count: 32,
+            channel_recharge: None,
             protocol_hint: None,
             extensions: Default::default(),
         });
@@ -601,5 +763,132 @@ mod tests {
         assert_eq!(report.error_count(), 1);
         assert_eq!(report.warning_count(), 1);
         assert!(!report.is_valid());
+    }
+
+    #[test]
+    fn close_shell_shots_same_position_trigger_w004() {
+        let mut doc = base_doc();
+        doc.cues.push(cue(13, 10));
+        doc.cues.push(cue(14, 12));
+        let report = validate(&doc);
+        assert!(codes(&report).contains("W004"), "{:?}", report.diagnostics);
+        assert!(report.is_valid());
+    }
+
+    #[test]
+    fn distant_shell_shots_same_position_pass_w004() {
+        let mut doc = base_doc();
+        doc.cues.push(cue(15, 10));
+        doc.cues.push(cue(16, 20));
+        assert!(!codes(&validate(&doc)).contains("W004"));
+    }
+
+    #[test]
+    fn position_reload_time_overrides_default_window() {
+        let mut doc = base_doc();
+        doc.positions[0].reload_time = Some(Micros::from_seconds(1));
+        doc.cues.push(cue(17, 10));
+        doc.cues.push(cue(18, 12));
+        assert!(!codes(&validate(&doc)).contains("W004"));
+    }
+
+    #[test]
+    fn non_shell_effects_are_ignored_by_w004() {
+        let mut doc = base_doc();
+        doc.effects[0].family = EffectFamily::Fountain;
+        doc.cues.push(cue(19, 10));
+        doc.cues.push(cue(20, 10));
+        assert!(!codes(&validate(&doc)).contains("W004"));
+    }
+
+    #[test]
+    fn close_shots_on_recharging_device_trigger_w005() {
+        let mut doc = base_doc();
+        doc.devices[0].channel_recharge = Some(Micros::from_millis(100));
+        doc.cues.push(cue(21, 10));
+        let mut c = cue(22, 10);
+        c.time = Micros::new(10_050_000);
+        doc.cues.push(c);
+        for (channel, cue_id) in [(0, id(121)), (1, id(122))] {
+            doc.channel_assignments.push(ChannelAssignment {
+                cue_id,
+                device_id: id(50),
+                channel,
+                extensions: Default::default(),
+            });
+        }
+        let report = validate(&doc);
+        assert!(codes(&report).contains("W005"), "{:?}", report.diagnostics);
+    }
+
+    #[test]
+    fn device_without_recharge_declaration_skips_w005() {
+        let mut doc = base_doc();
+        doc.cues.push(cue(23, 10));
+        let mut c = cue(24, 10);
+        c.time = Micros::new(10_001_000);
+        doc.cues.push(c);
+        for (channel, cue_id) in [(0, id(123)), (1, id(124))] {
+            doc.channel_assignments.push(ChannelAssignment {
+                cue_id,
+                device_id: id(50),
+                channel,
+                extensions: Default::default(),
+            });
+        }
+        assert!(!codes(&validate(&doc)).contains("W005"));
+    }
+
+    #[test]
+    fn cue_count_beyond_total_capacity_triggers_w006() {
+        let mut doc = base_doc();
+        for n in 0..33 {
+            doc.cues.push(cue(30 + n, 5 + n as u64));
+        }
+        let report = validate(&doc);
+        assert!(codes(&report).contains("W006"), "{:?}", report.diagnostics);
+        assert!(report.is_valid());
+    }
+
+    #[test]
+    fn capacity_sufficient_for_show_passes_w006() {
+        let mut doc = base_doc();
+        doc.cues.push(cue(25, 5));
+        assert!(!codes(&validate(&doc)).contains("W006"));
+    }
+
+    #[test]
+    fn product_quantity_above_wired_channels_triggers_w007() {
+        let mut doc = base_doc();
+        let mut c = cue(26, 5);
+        c.product_id = Some(id(40));
+        c.quantity = 3;
+        doc.cues.push(c);
+        doc.channel_assignments.push(ChannelAssignment {
+            cue_id: id(126),
+            device_id: id(50),
+            channel: 0,
+            extensions: Default::default(),
+        });
+        let report = validate(&doc);
+        assert!(codes(&report).contains("W007"), "{:?}", report.diagnostics);
+    }
+
+    #[test]
+    fn fully_wired_quantity_passes_w007() {
+        let mut doc = base_doc();
+        let mut c = cue(27, 5);
+        c.product_id = Some(id(40));
+        c.quantity = 2;
+        doc.cues.push(c);
+        for channel in 0..2 {
+            doc.channel_assignments.push(ChannelAssignment {
+                cue_id: id(127),
+                device_id: id(50),
+                channel,
+                extensions: Default::default(),
+            });
+        }
+        assert!(!codes(&validate(&doc)).contains("W007"));
     }
 }

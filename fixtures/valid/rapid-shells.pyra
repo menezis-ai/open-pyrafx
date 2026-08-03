@@ -1,0 +1,60 @@
+{
+  "cues": [
+    {
+      "effect_id": "aaaaaaa3-3333-4333-8333-333333333333",
+      "id": "aaaaaaa6-6666-4666-8666-666666666661",
+      "position_id": "aaaaaaa4-4444-4444-8444-444444444444",
+      "quantity": 1,
+      "time": 10000000,
+      "track_id": "aaaaaaa2-2222-4222-8222-222222222222"
+    },
+    {
+      "effect_id": "aaaaaaa3-3333-4333-8333-333333333333",
+      "id": "aaaaaaa6-6666-4666-8666-666666666662",
+      "position_id": "aaaaaaa4-4444-4444-8444-444444444444",
+      "quantity": 1,
+      "time": 12000000,
+      "track_id": "aaaaaaa2-2222-4222-8222-222222222222"
+    }
+  ],
+  "devices": [
+    {
+      "channel_count": 32,
+      "id": "aaaaaaa5-5555-4555-8555-555555555555",
+      "kind": "firing_module",
+      "name": "Module 1"
+    }
+  ],
+  "effects": [
+    {
+      "family": "shell",
+      "id": "aaaaaaa3-3333-4333-8333-333333333333",
+      "name": "Red peony",
+      "seed": 7
+    }
+  ],
+  "format_version": "0.1",
+  "positions": [
+    {
+      "coordinates": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "id": "aaaaaaa4-4444-4444-8444-444444444444",
+      "name": "Front A"
+    }
+  ],
+  "show": {
+    "duration": 30000000,
+    "id": "aaaaaaa1-1111-4111-8111-111111111111",
+    "name": "Rapid shells — W004 demo"
+  },
+  "tracks": [
+    {
+      "id": "aaaaaaa2-2222-4222-8222-222222222222",
+      "kind": "cue",
+      "name": "Main"
+    }
+  ]
+}
