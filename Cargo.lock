@@ -225,6 +225,8 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "pyrafx-core",
+ "pyrafx-diff",
+ "pyrafx-export",
  "pyrafx-model",
  "pyrafx-validation",
  "serde",
@@ -240,6 +242,25 @@ dependencies = [
  "serde_json",
  "thiserror",
  "uuid",
+]
+
+[[package]]
+name = "pyrafx-diff"
+version = "0.1.0"
+dependencies = [
+ "pyrafx-core",
+ "pyrafx-model",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "pyrafx-export"
+version = "0.1.0"
+dependencies = [
+ "pyrafx-core",
+ "pyrafx-model",
+ "thiserror",
 ]
 
 [[package]]

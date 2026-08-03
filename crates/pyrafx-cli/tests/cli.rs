@@ -201,3 +201,97 @@ fn canonicalize_write_output() {
     assert!(written.ends_with("}\n"));
     assert!(written.contains("\"format_version\": \"0.1\""));
 }
+
+#[test]
+fn diff_identical_files_exit_0() {
+    let out = pyrafx()
+        .args(["diff"])
+        .arg(fixture("examples/demo.pyra"))
+        .arg(fixture("examples/demo.pyra"))
+        .output()
+        .expect("run pyrafx");
+    assert_eq!(out.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("no differences"));
+}
+
+#[test]
+fn diff_reports_changes_with_exit_1() {
+    let modified = std::env::temp_dir().join("pyrafx-cli-test-diff-b.pyra");
+    let original = std::fs::read_to_string(fixture("examples/demo.pyra")).expect("read demo");
+    std::fs::write(&modified, original.replace("45000", "46000")).expect("write modified");
+    let out = pyrafx()
+        .args(["diff"])
+        .arg(fixture("examples/demo.pyra"))
+        .arg(&modified)
+        .output()
+        .expect("run pyrafx");
+    let _ = std::fs::remove_file(&modified);
+    assert_eq!(out.status.code(), Some(1));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("effects:"), "{stdout}");
+    assert!(stdout.contains("velocity"), "{stdout}");
+}
+
+#[test]
+fn diff_json_mode_is_machine_readable() {
+    let out = pyrafx()
+        .args(["diff", "--json"])
+        .arg(fixture("examples/demo.pyra"))
+        .arg(fixture("fixtures/valid/minimal.pyra"))
+        .output()
+        .expect("run pyrafx");
+    assert_eq!(out.status.code(), Some(1));
+    let diff: serde_json::Value = serde_json::from_slice(&out.stdout).expect("diff is JSON");
+    assert!(diff["collections"].as_array().unwrap().len() >= 9);
+}
+
+#[test]
+fn diff_missing_file_is_exit_2() {
+    let out = pyrafx()
+        .args(["diff", "/nonexistent/a.pyra", "/nonexistent/b.pyra"])
+        .output()
+        .expect("run pyrafx");
+    assert_eq!(out.status.code(), Some(2));
+}
+
+#[test]
+fn export_matches_committed_golden_bytes() {
+    let out = pyrafx()
+        .args(["export", "generic-csv"])
+        .arg(fixture("examples/demo.pyra"))
+        .output()
+        .expect("run pyrafx");
+    assert_eq!(out.status.code(), Some(0));
+    let golden = std::fs::read(fixture("examples/demo.csv")).expect("read golden csv");
+    assert_eq!(
+        out.stdout, golden,
+        "examples/demo.csv is stale; regenerate with `pyrafx export generic-csv examples/demo.pyra --output examples/demo.csv`"
+    );
+}
+
+#[test]
+fn export_unknown_format_is_exit_2() {
+    let out = pyrafx()
+        .args(["export", "fwsim-pro"])
+        .arg(fixture("examples/demo.pyra"))
+        .output()
+        .expect("run pyrafx");
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("unknown export format"));
+}
+
+#[test]
+fn export_write_output() {
+    let tmp = std::env::temp_dir().join("pyrafx-cli-test-export.csv");
+    let out = pyrafx()
+        .args(["export", "generic-csv"])
+        .arg(fixture("fixtures/valid/minimal.pyra"))
+        .args(["--output"])
+        .arg(&tmp)
+        .output()
+        .expect("run pyrafx");
+    assert_eq!(out.status.code(), Some(0));
+    let written = std::fs::read_to_string(&tmp).expect("read output");
+    let _ = std::fs::remove_file(&tmp);
+    assert!(written.starts_with("index,time_us,"));
+}

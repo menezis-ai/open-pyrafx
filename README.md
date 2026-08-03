@@ -35,6 +35,8 @@ pyrafx validate examples/demo.pyra    # schema + semantic checks, exit 0/1/2
 pyrafx inspect  examples/demo.pyra    # human summary (--json available)
 pyrafx schema                         # print the v0.1 JSON Schema
 pyrafx canonicalize show.pyra         # rewrite in canonical form
+pyrafx diff show-a.pyra show-b.pyra   # identity-based show diff, exit 0/1/2
+pyrafx export generic-csv show.pyra   # universal firing table (see docs/export-formats.md)
 ```
 
 ## The format in one minute
@@ -75,15 +77,17 @@ pyrafx canonicalize show.pyra         # rewrite in canonical form
 crates/
 ├── pyrafx-core/        # SI primitives (Micros, Millimeters, …), Id — no floats
 ├── pyrafx-model/       # v0.1 entities, canonical serde, migrations, schema
-├── pyrafx-validation/  # semantic rules E001–E007 / W001–W003
-└── pyrafx-cli/         # validate / inspect / canonicalize / schema
+├── pyrafx-validation/  # semantic rules E001–E007 / W001–W007 (collision matrix)
+├── pyrafx-diff/        # identity-based show diff
+├── pyrafx-export/      # vendor-neutral exporters (generic-csv)
+└── pyrafx-cli/         # validate / inspect / canonicalize / schema / diff / export
 ```
 
 ## Development
 
 ```bash
 cargo build --workspace
-cargo test  --workspace                       # 74 tests
+cargo test  --workspace                       # 110 tests
 cargo clippy --workspace --all-targets -- -D warnings
 cargo llvm-cov --workspace --fail-under-lines 80
 ```
@@ -94,7 +98,8 @@ coverage. The committed JSON Schema is drift-tested against the Rust model.
 ## Roadmap
 
 * **M0/M1 — done**: format v0.1, engine, `pyrafx validate/inspect/schema`.
-* **M2**: `pyrafx diff`, generic CSV export, full channel-collision matrix.
+* **M2 — done**: `pyrafx diff`, generic CSV export, channel-collision matrix
+  (W004–W007). Remaining: `pyrafx-eco` (PyraScore).
 * **M3**: parametric physics (seeded) + safety engine (fallout cone, wind
   drift, one-click safety plan).
 * **M4**: MenezisFX Studio (commercial, separate repository).

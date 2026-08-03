@@ -4,6 +4,8 @@ members = [
     "crates/pyrafx-core",
     "crates/pyrafx-model",
     "crates/pyrafx-validation",
+    "crates/pyrafx-diff",
+    "crates/pyrafx-export",
     "crates/pyrafx-cli",
 ]
 
@@ -28,6 +30,8 @@ clap = { version = "4", features = ["derive"] }
 pyrafx-core = { path = "crates/pyrafx-core" }
 pyrafx-model = { path = "crates/pyrafx-model" }
 pyrafx-validation = { path = "crates/pyrafx-validation" }
+pyrafx-diff = { path = "crates/pyrafx-diff" }
+pyrafx-export = { path = "crates/pyrafx-export" }
 
 [profile.release]
 lto = true
