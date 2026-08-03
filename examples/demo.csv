@@ -1,0 +1,5 @@
+index,time_us,position,effect,product,caliber_mm,quantity,device,channel,tilt_mdeg,azimuth_mdeg,notes
+1,5000000,Front A,Pivoine rouge 75,Pivoine rouge 75mm,75,1,Module 1,0,0,0,
+2,10000000,Front B,Fontaine or,,,1,Module 1,1,0,0,
+3,15000000,Front B,Pivoine rouge 75,Pivoine rouge 75mm,75,1,Module 1,2,15000,90000,"Éventail vers l'est, 15°"
+4,20000000,Front A,Fontaine or,,,1,Module 1,3,0,0,

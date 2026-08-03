@@ -1,0 +1,15 @@
+[package]
+name = "pyrafx-export"
+description = "Vendor-neutral exporters for PyraFX shows (reference dialect: generic-csv)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[dependencies]
+pyrafx-core = { workspace = true }
+pyrafx-model = { workspace = true }
+thiserror = { workspace = true }

@@ -51,6 +51,28 @@ enum Command {
     },
     /// Prints the JSON Schema of the format (canonical form).
     Schema,
+    /// Canonical, identity-based diff between two .pyra shows.
+    /// Exit codes: 0 identical, 1 differences found, 2 I/O or parse failure.
+    Diff {
+        /// Path to the first .pyra file (A side).
+        file_a: PathBuf,
+        /// Path to the second .pyra file (B side).
+        file_b: PathBuf,
+        /// Emit the diff as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Exports a .pyra show to a firing dialect (available: generic-csv).
+    /// Prints to stdout unless --output is given.
+    Export {
+        /// Dialect name, e.g. "generic-csv".
+        format: String,
+        /// Path to the .pyra file.
+        file: PathBuf,
+        /// Write the export to this file instead of stdout.
+        #[arg(long)]
+        output: Option<PathBuf>,
+    },
 }
 
 fn main() -> ExitCode {
@@ -60,6 +82,16 @@ fn main() -> ExitCode {
         Command::Inspect { file, json } => cmd_inspect(&file, json),
         Command::Canonicalize { file, output } => cmd_canonicalize(&file, output),
         Command::Schema => cmd_schema(),
+        Command::Diff {
+            file_a,
+            file_b,
+            json,
+        } => cmd_diff(&file_a, &file_b, json),
+        Command::Export {
+            format,
+            file,
+            output,
+        } => cmd_export(&format, &file, output),
     }
 }
 
@@ -217,4 +249,65 @@ fn cmd_schema() -> ExitCode {
             ExitCode::from(EXIT_IO_OR_PARSE)
         }
     }
+}
+
+const EXIT_DIFFERENCES: u8 = 1;
+
+fn cmd_diff(file_a: &PathBuf, file_b: &PathBuf, json: bool) -> ExitCode {
+    let doc_a = match load(file_a) {
+        Ok(doc) => doc,
+        Err(code) => return code,
+    };
+    let doc_b = match load(file_b) {
+        Ok(doc) => doc,
+        Err(code) => return code,
+    };
+    let diff = pyrafx_diff::diff_documents(&doc_a, &doc_b);
+    if json {
+        match serde_json::to_string_pretty(&diff) {
+            Ok(out) => println!("{out}"),
+            Err(e) => {
+                eprintln!("error: cannot serialize diff: {e}");
+                return ExitCode::from(EXIT_IO_OR_PARSE);
+            }
+        }
+    } else {
+        print!("{}", pyrafx_diff::render_human(&diff));
+    }
+    if diff.is_identical() {
+        ExitCode::from(EXIT_OK)
+    } else {
+        ExitCode::from(EXIT_DIFFERENCES)
+    }
+}
+
+fn cmd_export(format: &str, file: &PathBuf, output: Option<PathBuf>) -> ExitCode {
+    let Some(exporter) = pyrafx_export::exporter_by_name(format) else {
+        eprintln!(
+            "error: unknown export format '{format}' (available: {})",
+            pyrafx_export::available_dialects().join(", ")
+        );
+        return ExitCode::from(EXIT_IO_OR_PARSE);
+    };
+    let doc = match load(file) {
+        Ok(doc) => doc,
+        Err(code) => return code,
+    };
+    let rendered = match exporter.export(&doc) {
+        Ok(rendered) => rendered,
+        Err(e) => {
+            eprintln!("error: cannot export {}: {e}", file.display());
+            return ExitCode::from(EXIT_IO_OR_PARSE);
+        }
+    };
+    match output {
+        Some(path) => {
+            if let Err(e) = std::fs::write(&path, &rendered) {
+                eprintln!("error: cannot write {}: {e}", path.display());
+                return ExitCode::from(EXIT_IO_OR_PARSE);
+            }
+        }
+        None => print!("{rendered}"),
+    }
+    ExitCode::from(EXIT_OK)
 }
