@@ -89,7 +89,7 @@ crates/
 
 ```bash
 cargo build --workspace
-cargo test  --workspace                       # 110 tests
+cargo test  --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo llvm-cov --workspace --fail-under-lines 80
 ```

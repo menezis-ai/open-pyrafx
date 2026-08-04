@@ -18,7 +18,7 @@ open-pyrafx/
 ├── data/openpyrodb/v0.1/   # OpenPyroDB datasets (CC0 when community-created)
 ├── docs/                   # spec (CC0), safety contract, this file
 ├── examples/demo.pyra      # golden example (canonical bytes, tested)
-└── fixtures/               # valid & invalid documents (CC0)
+└── fixtures/               # valid & invalid documents, canonicalization conformance vectors (CC0)
 ```
 
 Licensing is layered on purpose: **CC0** for the format artifacts (spec,
@@ -67,6 +67,18 @@ Every entity captures unknown fields (`#[serde(flatten)]` into a sorted map)
 and re-emits them. Rationale: a standard that silently amputates what it
 doesn't understand teaches the industry not to trust it. Round-trip
 fidelity is tested, including with vendor-flavoured fixture data.
+
+## ADR-006 — Strict member-name uniqueness at parse time
+
+`serde_json`'s `BTreeMap`-backed `Value` silently keeps the *last*
+occurrence of a duplicated object member, so `{"name":"A","name":"B"}`
+would parse as show "B" while a first-wins parser reads show "A" — two
+different shows from the same bytes, fatal for a format whose identity is
+a canonical hash. The reference parser therefore rejects any duplicate
+member name at any depth, where equality is judged after JSON escape
+decoding and Unicode NFC normalization (the same normalization the
+canonical form applies). Enforced by `crates/pyrafx-model/src/strict.rs`, pinned
+by the conformance vectors (`fixtures/canonicalization/`), and classified
 
 ## Determinism decisions
 

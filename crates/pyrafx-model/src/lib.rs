@@ -10,6 +10,7 @@ mod document;
 pub mod entities;
 mod error;
 pub mod migrate;
+mod strict;
 
 pub use document::{json_schema, json_schema_string};
 pub use entities::{

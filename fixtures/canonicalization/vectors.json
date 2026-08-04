@@ -1,0 +1,95 @@
+{
+  "description": "Byte-level conformance vectors for the PyraFX canonical form (docs/spec/v0.1.md section 6). Normative: an implementation that disagrees with any vector is non-conforming. accept vectors: parsing the input and canonicalizing it must produce exactly the bytes of `canonical` (whose SHA-256 is `sha256`), and canonicalization must be a fixpoint. reject vectors: parsing the input must fail; `error_contains` is indicative of the reference implementation's diagnostic, not normative wording.",
+  "license": "CC0-1.0",
+  "vectors": [
+    {
+      "name": "minimal-fixpoint",
+      "why": "an already-canonical document must round-trip byte-identically",
+      "input": "minimal-fixpoint.input.json",
+      "expect": "accept",
+      "canonical": "minimal-fixpoint.canonical.pyra",
+      "sha256": "a10f8f6bd210d0d3898d7f46dc0fd87d2c1245a0204c4474121d0474d362f9c2"
+    },
+    {
+      "name": "unsorted-keys",
+      "why": "member names are sorted lexicographically (UTF-8 bytes) at every depth, extensions included",
+      "input": "unsorted-keys.input.json",
+      "expect": "accept",
+      "canonical": "unsorted-keys.canonical.pyra",
+      "sha256": "b01febff24bfba1cb5988bf4a74282d81cf9a4791292aa2a57f7b5853f5ba028"
+    },
+    {
+      "name": "nfd-strings",
+      "why": "NFD strings and member names are normalized to NFC",
+      "input": "nfd-strings.input.json",
+      "expect": "accept",
+      "canonical": "nfd-strings.canonical.pyra",
+      "sha256": "a64095ebb49dac55188d0c41a0040b54aa33a2cc1d1e2fa51cbe4328bb5bcfa4"
+    },
+    {
+      "name": "string-escapes",
+      "why": "exact escaping: C0 controls as \\u00xx lowercase or short forms; DEL, solidus and non-ASCII literal",
+      "input": "string-escapes.input.json",
+      "expect": "accept",
+      "canonical": "string-escapes.canonical.pyra",
+      "sha256": "c4d607a80b79ec963e3a8224ae8e055b7193b16b450c6e79b904306b165b738c"
+    },
+    {
+      "name": "integer-bounds",
+      "why": "u64::MAX and i64 extremes survive with minimal decimal representation",
+      "input": "integer-bounds.input.json",
+      "expect": "accept",
+      "canonical": "integer-bounds.canonical.pyra",
+      "sha256": "4465176dae90027a7ee68fcea60507b20b267852946f2537755dad859410a2d5"
+    },
+    {
+      "name": "reject-duplicate-key",
+      "why": null,
+      "input": "reject-duplicate-key.input.json",
+      "expect": "reject",
+      "error_contains": "duplicate JSON member name"
+    },
+    {
+      "name": "reject-duplicate-key-escaped",
+      "why": null,
+      "input": "reject-duplicate-key-escaped.input.json",
+      "expect": "reject",
+      "error_contains": "duplicate JSON member name"
+    },
+    {
+      "name": "reject-duplicate-key-nfc",
+      "why": null,
+      "input": "reject-duplicate-key-nfc.input.json",
+      "expect": "reject",
+      "error_contains": "duplicate JSON member name"
+    },
+    {
+      "name": "reject-negative-zero",
+      "why": null,
+      "input": "reject-negative-zero.input.json",
+      "expect": "reject",
+      "error_contains": "invalid type: floating point"
+    },
+    {
+      "name": "reject-u64-overflow",
+      "why": null,
+      "input": "reject-u64-overflow.input.json",
+      "expect": "reject",
+      "error_contains": "invalid type: floating point"
+    },
+    {
+      "name": "reject-float",
+      "why": null,
+      "input": "reject-float.input.json",
+      "expect": "reject",
+      "error_contains": "invalid type: floating point"
+    },
+    {
+      "name": "reject-bom",
+      "why": null,
+      "input": "reject-bom.input.json",
+      "expect": "reject",
+      "error_contains": "expected value"
+    }
+  ]
+}

@@ -78,6 +78,28 @@ fn validate_rejects_malformed_json_with_exit_2() {
 }
 
 #[test]
+fn validate_rejects_duplicate_json_member_with_exit_2() {
+    let out = pyrafx()
+        .args(["validate"])
+        .arg(fixture("fixtures/invalid/dup-json-key.pyra"))
+        .output()
+        .expect("run pyrafx");
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("duplicate JSON member name"));
+}
+
+#[test]
+fn validate_rejects_nfc_colliding_members_with_exit_2() {
+    let out = pyrafx()
+        .args(["validate"])
+        .arg(fixture("fixtures/invalid/dup-json-key-nfc.pyra"))
+        .output()
+        .expect("run pyrafx");
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("duplicate JSON member name"));
+}
+
+#[test]
 fn validate_missing_file_is_exit_2() {
     let out = pyrafx()
         .args(["validate", "/nonexistent/show.pyra"])

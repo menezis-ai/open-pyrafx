@@ -6,15 +6,18 @@ use crate::canonical;
 use crate::entities::PyraFile;
 use crate::error::ModelError;
 use crate::migrate;
+use crate::strict;
 
 impl PyraFile {
     /// Parses a `.pyra` document from a string.
     ///
-    /// The raw JSON is first migrated to the current format version, then
-    /// deserialized. Foreign fields are captured in `extensions` maps and
-    /// preserved losslessly.
+    /// The raw JSON is parsed strictly (duplicate member names are rejected
+    /// at every level, after escape decoding and NFC normalization — spec
+    /// §6), migrated to the current format version, then deserialized.
+    /// Foreign fields are captured in `extensions` maps and preserved
+    /// losslessly.
     pub fn parse(input: &str) -> Result<Self, ModelError> {
-        let raw: serde_json::Value = serde_json::from_str(input).map_err(ModelError::from_serde)?;
+        let raw = strict::from_str_checked(input).map_err(ModelError::from_serde)?;
         let migrated = migrate::migrate_document(raw)?;
         serde_json::from_value(migrated).map_err(ModelError::from_serde)
     }
@@ -84,6 +87,29 @@ mod tests {
     #[test]
     fn parse_rejects_type_mismatch_with_location() {
         let input = minimal_json().replace("60000000", "\"sixty\"");
+        let err = PyraFile::parse(&input).unwrap_err();
+        assert!(matches!(err, ModelError::Parse { .. }));
+    }
+
+    #[test]
+    fn parse_rejects_duplicate_member_names() {
+        let input =
+            minimal_json().replace("\"name\": \"Minimal\"", "\"name\": \"A\", \"name\": \"B\"");
+        let err = PyraFile::parse(&input).unwrap_err();
+        match err {
+            ModelError::Parse { message, .. } => {
+                assert!(message.contains("duplicate JSON member name"), "{message}");
+            }
+            other => panic!("expected Parse, got {other}"),
+        }
+    }
+
+    #[test]
+    fn parse_rejects_duplicates_inside_extensions() {
+        // Foreign data is preserved losslessly, but it still has to be
+        // unambiguous JSON.
+        let input =
+            minimal_json().replace("\"show\"", "\"x_vendor\": {\"k\": 1, \"k\": 2}, \"show\"");
         let err = PyraFile::parse(&input).unwrap_err();
         assert!(matches!(err, ModelError::Parse { .. }));
     }
