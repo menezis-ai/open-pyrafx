@@ -9,8 +9,8 @@
 //!
 //! This module parses into a [`Value`] in a single pass while rejecting any
 //! object that declares the same member name twice — where "same" is judged
-//! after JSON escape decoding (`"name"` collides with `"name"`) and
-//! Unicode NFC normalization (`"e\u{301}"` collides with `"\u{e9}"`), the
+//! after JSON escape decoding (`"name"` collides with `"na\u006de"`) and
+//! Unicode NFC normalization (`"\u0065\u0301"` collides with `"\u00e9"`), the
 //! same normalization the canonical form applies (spec §6).
 
 use std::collections::BTreeSet;
