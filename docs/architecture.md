@@ -77,9 +77,8 @@ different shows from the same bytes, fatal for a format whose identity is
 a canonical hash. The reference parser therefore rejects any duplicate
 member name at any depth, where equality is judged after JSON escape
 decoding and Unicode NFC normalization (the same normalization the
-canonical form applies). Enforced by `pyrafx-model/src/strict.rs`, pinned
+canonical form applies). Enforced by `crates/pyrafx-model/src/strict.rs`, pinned
 by the conformance vectors (`fixtures/canonicalization/`), and classified
-as a safety issue per `docs/safety-contract.md` §5.
 
 ## Determinism decisions
 
