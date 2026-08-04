@@ -44,7 +44,9 @@ cryptographic identity. The sealing roadmap:
   canonical document, the channel table hash, the safety ruleset version
   and the tool version, with an optional Ed25519 signature.
 * **Commercial tier (planned):** qualified timestamp anchoring (eIDAS) of
-  the seal manifest through a QTSP, for court-admissible evidence in the EU.
+  the seal manifest through a QTSP. Seals provide verifiable elements of
+  integrity, traceability and chronology; admissibility and probative
+  value always depend on context, chain of custody and jurisdiction.
 
 Until those land, `sha256sum show.pyra` on a canonical file already gives a
 reproducible fingerprint.

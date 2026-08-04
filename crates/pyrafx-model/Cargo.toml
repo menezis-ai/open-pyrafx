@@ -16,3 +16,6 @@ serde_json = { workspace = true }
 thiserror = { workspace = true }
 schemars = { workspace = true }
 unicode-normalization = { workspace = true }
+
+[dev-dependencies]
+sha2 = "0.10"
