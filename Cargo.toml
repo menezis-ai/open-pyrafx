@@ -9,6 +9,7 @@ members = [
     "crates/pyrafx-evidence",
     "crates/pyrafx-identity",
     "crates/pyrafx-physics",
+    "crates/pyrafx-safety",
     "crates/pyrafx-cli",
 ]
 
@@ -30,6 +31,7 @@ schemars = "1"
 unicode-normalization = "0.1"
 clap = { version = "4", features = ["derive"] }
 rand_chacha = { version = "0.9", default-features = false }
+sha2 = "0.10"
 
 pyrafx-core = { path = "crates/pyrafx-core" }
 pyrafx-model = { path = "crates/pyrafx-model" }
@@ -39,6 +41,7 @@ pyrafx-export = { path = "crates/pyrafx-export" }
 pyrafx-evidence = { path = "crates/pyrafx-evidence" }
 pyrafx-identity = { path = "crates/pyrafx-identity" }
 pyrafx-physics = { path = "crates/pyrafx-physics" }
+pyrafx-safety = { path = "crates/pyrafx-safety" }
 
 [profile.release]
 lto = true

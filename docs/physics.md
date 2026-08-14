@@ -98,8 +98,11 @@ pretending those values are known from the show document.
 The integrator uses a fixed maximum step, velocities and positions scaled by
 `10⁶`, trapezoidal position updates and checked `i128` arithmetic. Ground is a
 horizontal plane; the exact crossing within the last step is linearly
-interpolated. Any overflow, missing impact or exhausted work budget fails the
-whole report instead of returning a partial envelope. Particle propagation
+interpolated. A particle beginning on the plane with upward velocity is also
+treated as crossing if its first fixed step reaches or passes the plane, so a
+small first arc cannot step through the ground unnoticed. Any overflow,
+missing impact or exhausted work budget fails the whole report instead of
+returning a partial envelope. Particle propagation
 continues after the visual star lifetime because unlit material can still
 fall; lifetime remains a renderer field, not a ground-impact cutoff.
 
@@ -132,4 +135,5 @@ The current model omits terrain, vertical wind, changing air density,
 collisions, debris shape changes, regulatory safety-distance lookup and
 uncertainty propagation. Its output is **not** a certification, firing
 instruction or proof that an area is safe. Those boundaries remain governed
-by [`safety-contract.md`](safety-contract.md).
+by [`safety-contract.md`](safety-contract.md). M3-C consumes these explicit
+reports for show-wide polygon checks; see [`safety-plan.md`](safety-plan.md).

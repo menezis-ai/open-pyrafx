@@ -37,6 +37,7 @@ pyrafx schema                         # print the v0.1 JSON Schema
 pyrafx canonicalize show.pyra         # rewrite in canonical form
 pyrafx diff show-a.pyra show-b.pyra   # identity-based show diff, exit 0/1/2
 pyrafx export generic-csv show.pyra   # universal firing table (see docs/export-formats.md)
+pyrafx safety-plan examples/demo.pyra --terminal-velocity-mm-s 20000 --margin-mm 10000
 ```
 
 ## The format in one minute
@@ -83,7 +84,8 @@ crates/
 ├── pyrafx-evidence/    # OpenPyroDB: sourced assertions, reviews, deterministic resolve
 ├── pyrafx-identity/    # OpenPyroDB: certified types, products, GTIN variants, lots
 ├── pyrafx-physics/     # deterministic ballistics + wind/drag fallout envelopes
-└── pyrafx-cli/         # validate / inspect / canonicalize / schema / diff / export
+├── pyrafx-safety/      # show-wide zone checks + reproducible JSON/Markdown plans
+└── pyrafx-cli/         # validate / inspect / canonicalize / schema / diff / export / safety-plan
 ```
 
 ## Development
@@ -105,9 +107,10 @@ coverage. The committed JSON Schema is drift-tested against the Rust model.
   (W004–W007), OpenPyroDB foundations (evidence + identity layers,
   `docs/openpyrodb.md`). Scoring (`pyrafx-scoring`) comes after the
   registry connectors.
-* **M3 — in progress**: deterministic parametric physics and wind/drag
-  fallout envelopes (M3-A/M3-B done; see
-  [`docs/physics.md`](docs/physics.md)), then one-click safety plan (M3-C).
+* **M3 — done**: deterministic parametric physics, wind/drag fallout
+  envelopes and one-click safety plans (M3-A/M3-B/M3-C; see
+  [`docs/physics.md`](docs/physics.md) and
+  [`docs/safety-plan.md`](docs/safety-plan.md)).
 * **M4**: MenezisFX Studio (commercial, separate repository).
 * **M5**: `pyrafx seal` (SHA-256 manifest, Ed25519), sandboxed WASM
   import/export plugins, passive timecode listening (LTC/sACN).

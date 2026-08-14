@@ -27,7 +27,7 @@ mod fallout;
 pub use fallout::{
     Bounds2, BufferedEnvelope, BurstFallout, DragModel, FALLOUT_DISCLAIMER,
     FALLOUT_RULESET_VERSION, FalloutConfig, FalloutError, FalloutReport, Impact, WindLayer,
-    WindProfile, WindVelocity, analyze_fallout, propagate_in_atmosphere,
+    WindProfile, WindVelocity, analyze_fallout, propagate_in_atmosphere, validate_fallout_inputs,
 };
 
 /// Stable identifier of the equations and random-draw order implemented here.

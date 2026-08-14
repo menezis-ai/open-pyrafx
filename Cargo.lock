@@ -287,6 +287,8 @@ dependencies = [
  "pyrafx-export",
  "pyrafx-identity",
  "pyrafx-model",
+ "pyrafx-physics",
+ "pyrafx-safety",
  "pyrafx-validation",
  "serde",
  "serde_json",
@@ -367,6 +369,19 @@ dependencies = [
  "rand_chacha",
  "serde",
  "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "pyrafx-safety"
+version = "0.1.0"
+dependencies = [
+ "pyrafx-model",
+ "pyrafx-physics",
+ "pyrafx-validation",
+ "serde",
+ "serde_json",
+ "sha2",
  "thiserror",
 ]
 

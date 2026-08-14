@@ -360,8 +360,7 @@ pub fn analyze_fallout(
     drag: DragModel,
     config: FalloutConfig,
 ) -> Result<FalloutReport, FalloutError> {
-    validate_drag(drag)?;
-    validate_config(config)?;
+    validate_fallout_inputs(drag, config)?;
     let impact_count = simulation
         .articles
         .iter()
@@ -430,6 +429,15 @@ pub fn analyze_fallout(
         bursts,
         total_integration_steps: total_steps,
     })
+}
+
+/// Validates drag and integration policy without running a simulation.
+///
+/// Show-wide planners should call this even when a document contains no cue,
+/// so invalid assumptions cannot hide behind an empty workload.
+pub fn validate_fallout_inputs(drag: DragModel, config: FalloutConfig) -> Result<(), FalloutError> {
+    validate_drag(drag)?;
+    validate_config(config)
 }
 
 fn validate_drag(drag: DragModel) -> Result<(), FalloutError> {
@@ -689,7 +697,7 @@ fn integrate_to_ground(
         *total_steps += 1;
         particle_steps += 1;
 
-        if current.position[2] > ground_fixed && next.position[2] <= ground_fixed {
+        if current.position[2] >= ground_fixed && next.position[2] <= ground_fixed {
             return interpolate_impact(
                 particle_index,
                 initial.at,
@@ -1364,6 +1372,31 @@ mod tests {
         let impact = &report.bursts[0].impacts[0];
         assert_eq!(impact.flight_time, Micros::ZERO);
         assert_eq!(impact.integration_steps, 0);
+    }
+
+    #[test]
+    fn weakly_rising_particle_cannot_step_through_ground() {
+        let initial = state(
+            0,
+            Velocity3 {
+                x: MmPerSec::ZERO,
+                y: MmPerSec::ZERO,
+                z: MmPerSec::new(1),
+            },
+        );
+        let mut coarse = config();
+        coarse.integration_step = Micros::from_millis(20);
+        let report = analyze_fallout(
+            &simulation(&[initial]),
+            &WindProfile::calm(),
+            DragModel::None,
+            coarse,
+        )
+        .unwrap();
+        let impact = &report.bursts[0].impacts[0];
+        assert_eq!(impact.position.z, Millimeters::ZERO);
+        assert_eq!(impact.flight_time, Micros::ZERO);
+        assert_eq!(impact.integration_steps, 1);
     }
 
     #[test]

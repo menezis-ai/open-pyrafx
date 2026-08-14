@@ -13,7 +13,8 @@ open-pyrafx/
 │   ├── pyrafx-evidence/    # OpenPyroDB: sourced assertions, reviews, deterministic resolve (M2)
 │   ├── pyrafx-identity/    # OpenPyroDB: certified types, products, GTIN variants, lots (M2)
 │   ├── pyrafx-physics/     # deterministic ballistics + wind/drag fallout envelopes (M3-A/B)
-│   └── pyrafx-cli/         # `pyrafx` binary: validate / inspect / canonicalize / schema / diff / export
+│   ├── pyrafx-safety/      # show-wide zone checks and safety-plan reports (M3-C)
+│   └── pyrafx-cli/         # `pyrafx`: validate / inspect / canonicalize / schema / diff / export / safety-plan
 ├── schemas/v0.1/           # generated JSON Schema (CC0), drift-tested in CI
 ├── schemas/openpyrodb/v0.1/# generated OpenPyroDB schemas — evidence + identity (CC0)
 ├── data/openpyrodb/v0.1/   # OpenPyroDB datasets (CC0 when community-created)
@@ -121,10 +122,36 @@ look more authoritative than its inputs warrant. Versioned, serialized
 assumptions keep results reproducible while leaving later OpenPyroDB and
 regulatory-policy integrations room to provide reviewed values.
 
+## ADR-009 — A safety plan can block or request human review, never approve
+
+**Decision.** M3-C lives in `pyrafx-safety`, outside both the frozen show
+model and the physical kernel. It first requires a semantically valid
+document, simulates every cue, applies the fallout work and impact limits to
+the whole show, then compares each buffered envelope with declared `fallout`,
+`audience`, `firing` and `exclusion` polygons. Reports embed all assumptions,
+the SHA-256 of the canonical source document, the complete per-cue fallout
+results, stable `S001`–`S009` findings, explicit limitations and mandatory
+human actions. Outputs are deterministic canonical JSON or deterministic
+Markdown; no wall-clock field is permitted. The source fingerprint binds the
+analysis to exact input bytes after canonicalization but is not an M5 seal or
+signature.
+
+The only dispositions are `blocked` and `ready_for_human_review`. Polygon
+boundaries are inclusive for public-intersection checks. An envelope must fit
+inside one complete fallout/exclusion polygon; the planner does not infer a
+union. Invalid or excessive polygon geometry is rejected before quadratic
+edge checks, and checked integer arithmetic is used throughout.
+
+**Why.** A software `approved` verdict would falsely merge simplified physics,
+site measurements, changing weather, product evidence, operating procedures
+and jurisdiction-specific law. Separating analysis from approval preserves a
+useful automated gate without manufacturing authority the tool does not have.
+See [`safety-plan.md`](safety-plan.md) for the report contract.
+
 ## What is deliberately NOT here
 
 * No frame renderer and no GUI (proprietary Studio, separate repo).
-* No terrain, collision, regulatory-distance lookup or safety-plan generation
-  yet (M3-C).
+* No terrain, collision, regulatory-distance lookup or automated regulatory
+  approval. M3-C only produces decision-support safety plans.
 * No hardware control of any kind — see `docs/safety-contract.md`.
 * No vendor import/export dialects (plugins, M5).

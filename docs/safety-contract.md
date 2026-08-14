@@ -32,7 +32,9 @@ safety distances) are:
 
 The safety plan a prefecture receives is generated *from* the show data, but
 it is validated *by a qualified human*. The software assists; it does not
-certify.
+certify. The M3-C implementation exposes only `blocked` and
+`ready_for_human_review` dispositions and lists everything it did not verify;
+see [`safety-plan.md`](safety-plan.md).
 
 ## 3. Integrity of the show file
 

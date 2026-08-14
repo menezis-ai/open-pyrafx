@@ -336,3 +336,83 @@ fn export_write_output() {
     let _ = std::fs::remove_file(&tmp);
     assert!(written.starts_with("index,time_us,"));
 }
+
+#[test]
+fn safety_plan_json_is_machine_readable_and_blocked() {
+    let out = pyrafx()
+        .args(["safety-plan"])
+        .arg(fixture("examples/demo.pyra"))
+        .args([
+            "--terminal-velocity-mm-s",
+            "20000",
+            "--margin-mm",
+            "10000",
+            "--format",
+            "json",
+        ])
+        .output()
+        .expect("run pyrafx");
+    assert_eq!(out.status.code(), Some(1));
+    let plan: serde_json::Value = serde_json::from_slice(&out.stdout).expect("plan is JSON");
+    assert_eq!(plan["ruleset"], "pyrafx-safety-plan-v1");
+    assert_eq!(plan["disposition"], "blocked");
+    assert_eq!(plan["show"]["analyzed_cue_count"], 4);
+    assert_eq!(
+        plan["show"]["source_canonical_sha256"]
+            .as_str()
+            .unwrap()
+            .len(),
+        64
+    );
+    assert!(plan["disclaimer"].as_str().unwrap().contains("qualified"));
+}
+
+#[test]
+fn safety_plan_markdown_can_be_written_despite_blocking_findings() {
+    let tmp = std::env::temp_dir().join("pyrafx-cli-test-safety-plan.md");
+    let out = pyrafx()
+        .args(["safety-plan"])
+        .arg(fixture("examples/demo.pyra"))
+        .args([
+            "--terminal-velocity-mm-s",
+            "20000",
+            "--margin-mm",
+            "10000",
+            "--output",
+        ])
+        .arg(&tmp)
+        .output()
+        .expect("run pyrafx");
+    assert_eq!(out.status.code(), Some(1));
+    assert!(out.stdout.is_empty());
+    let written = std::fs::read_to_string(&tmp).expect("read safety plan");
+    let _ = std::fs::remove_file(&tmp);
+    assert!(written.contains("**Disposition: BLOCKED**"));
+    assert!(written.contains("Mandatory human actions"));
+    assert!(written.contains("S003"));
+}
+
+#[test]
+fn safety_plan_requires_explicit_drag_and_margin_inputs() {
+    let out = pyrafx()
+        .args(["safety-plan"])
+        .arg(fixture("examples/demo.pyra"))
+        .output()
+        .expect("run pyrafx");
+    assert_eq!(out.status.code(), Some(2));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("--terminal-velocity-mm-s"));
+    assert!(stderr.contains("--margin-mm"));
+}
+
+#[test]
+fn safety_plan_invalid_physics_input_is_exit_2() {
+    let out = pyrafx()
+        .args(["safety-plan"])
+        .arg(fixture("examples/demo.pyra"))
+        .args(["--terminal-velocity-mm-s", "0", "--margin-mm", "10000"])
+        .output()
+        .expect("run pyrafx");
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("terminal_velocity must be positive"));
+}
