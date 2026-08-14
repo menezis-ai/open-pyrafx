@@ -6,9 +6,10 @@
 //! [`EffectDef::seed`](pyrafx_model::EffectDef::seed). It never reads ambient
 //! entropy, a clock, or platform-specific state.
 //!
-//! The model is intentionally small: constant gravity, no drag, no wind and
-//! no collision detection. It supports choreography previews; it is not a
-//! safety calculation or a certification.
+//! The ballistic event model is intentionally small. The optional M3-B
+//! fallout layer adds explicit wind profiles, quadratic drag and a flat ground
+//! crossing, but still no terrain or collision detection. It supports
+//! decision-support previews; it is not a certification.
 
 use pyrafx_core::{Id, Micros, MilliDegrees, Millimeters, MmPerSec};
 use pyrafx_model::{
@@ -20,6 +21,14 @@ use rand_chacha::{
 };
 use serde::Serialize;
 use thiserror::Error;
+
+mod fallout;
+
+pub use fallout::{
+    Bounds2, BufferedEnvelope, BurstFallout, DragModel, FALLOUT_DISCLAIMER,
+    FALLOUT_RULESET_VERSION, FalloutConfig, FalloutError, FalloutReport, Impact, WindLayer,
+    WindProfile, WindVelocity, analyze_fallout, propagate_in_atmosphere,
+};
 
 /// Stable identifier of the equations and random-draw order implemented here.
 ///

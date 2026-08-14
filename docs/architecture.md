@@ -12,7 +12,7 @@ open-pyrafx/
 │   ├── pyrafx-export/      # vendor-neutral exporters behind a trait; generic-csv dialect (M2)
 │   ├── pyrafx-evidence/    # OpenPyroDB: sourced assertions, reviews, deterministic resolve (M2)
 │   ├── pyrafx-identity/    # OpenPyroDB: certified types, products, GTIN variants, lots (M2)
-│   ├── pyrafx-physics/     # deterministic integer ballistic event kernel (M3-A)
+│   ├── pyrafx-physics/     # deterministic ballistics + wind/drag fallout envelopes (M3-A/B)
 │   └── pyrafx-cli/         # `pyrafx` binary: validate / inspect / canonicalize / schema / diff / export
 ├── schemas/v0.1/           # generated JSON Schema (CC0), drift-tested in CI
 ├── schemas/openpyrodb/v0.1/# generated OpenPyroDB schemas — evidence + identity (CC0)
@@ -106,9 +106,25 @@ simulation inputs for previews, diffs and later audited safety calculations.
 Changing any event-producing equation or random-draw order requires a new
 model identifier.
 
+## ADR-008 — Fallout assumptions are explicit report inputs
+
+**Decision.** M3-B accepts wind layers, a drag model, terminal velocity,
+ground plane, integration limits and horizontal margin as runtime inputs. It
+does not add policy fields to the frozen v0.1 show format. Every report embeds
+those inputs, `pyrafx-fallout-v1` and a decision-support disclaimer. The
+reported envelope is an axis-aligned bound of simulated impacts expanded only
+by the caller-supplied margin.
+
+**Why.** Aerodynamic properties, measured wind and acceptable margins are
+evidence and policy, not universal facts. Hiding defaults would make a report
+look more authoritative than its inputs warrant. Versioned, serialized
+assumptions keep results reproducible while leaving later OpenPyroDB and
+regulatory-policy integrations room to provide reviewed values.
+
 ## What is deliberately NOT here
 
 * No frame renderer and no GUI (proprietary Studio, separate repo).
-* No wind, drag, collision or safety-envelope computation yet (M3-B).
+* No terrain, collision, regulatory-distance lookup or safety-plan generation
+  yet (M3-C).
 * No hardware control of any kind — see `docs/safety-contract.md`.
 * No vendor import/export dialects (plugins, M5).

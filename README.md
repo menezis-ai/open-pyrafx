@@ -82,7 +82,7 @@ crates/
 ├── pyrafx-export/      # vendor-neutral exporters (generic-csv)
 ├── pyrafx-evidence/    # OpenPyroDB: sourced assertions, reviews, deterministic resolve
 ├── pyrafx-identity/    # OpenPyroDB: certified types, products, GTIN variants, lots
-├── pyrafx-physics/     # deterministic integer ballistics (launch → delay → burst)
+├── pyrafx-physics/     # deterministic ballistics + wind/drag fallout envelopes
 └── pyrafx-cli/         # validate / inspect / canonicalize / schema / diff / export
 ```
 
@@ -105,9 +105,9 @@ coverage. The committed JSON Schema is drift-tested against the Rust model.
   (W004–W007), OpenPyroDB foundations (evidence + identity layers,
   `docs/openpyrodb.md`). Scoring (`pyrafx-scoring`) comes after the
   registry connectors.
-* **M3 — in progress**: deterministic parametric physics kernel (M3-A done;
-  see [`docs/physics.md`](docs/physics.md)), then safety engine (fallout cone,
-  wind drift, one-click safety plan).
+* **M3 — in progress**: deterministic parametric physics and wind/drag
+  fallout envelopes (M3-A/M3-B done; see
+  [`docs/physics.md`](docs/physics.md)), then one-click safety plan (M3-C).
 * **M4**: MenezisFX Studio (commercial, separate repository).
 * **M5**: `pyrafx seal` (SHA-256 manifest, Ed25519), sandboxed WASM
   import/export plugins, passive timecode listening (LTC/sACN).

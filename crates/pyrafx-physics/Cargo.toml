@@ -1,6 +1,6 @@
 [package]
 name = "pyrafx-physics"
-description = "Deterministic integer ballistic simulation for PyraFX effects"
+description = "Deterministic integer ballistics, wind, drag and fallout envelopes for PyraFX"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
