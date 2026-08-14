@@ -1,6 +1,6 @@
 [package]
 name = "pyrafx-cli"
-description = "Headless tooling for the PyraFX Show Format: validate, inspect, canonicalize, schema"
+description = "Headless tooling for the PyraFX Show Format: validate, inspect, diff, export, safety plans"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -21,6 +21,8 @@ pyrafx-diff = { workspace = true }
 pyrafx-export = { workspace = true }
 pyrafx-evidence = { workspace = true }
 pyrafx-identity = { workspace = true }
+pyrafx-physics = { workspace = true }
+pyrafx-safety = { workspace = true }
 clap = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

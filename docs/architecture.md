@@ -12,7 +12,9 @@ open-pyrafx/
 │   ├── pyrafx-export/      # vendor-neutral exporters behind a trait; generic-csv dialect (M2)
 │   ├── pyrafx-evidence/    # OpenPyroDB: sourced assertions, reviews, deterministic resolve (M2)
 │   ├── pyrafx-identity/    # OpenPyroDB: certified types, products, GTIN variants, lots (M2)
-│   └── pyrafx-cli/         # `pyrafx` binary: validate / inspect / canonicalize / schema / diff / export
+│   ├── pyrafx-physics/     # deterministic ballistics + wind/drag fallout envelopes (M3-A/B)
+│   ├── pyrafx-safety/      # show-wide zone checks and safety-plan reports (M3-C)
+│   └── pyrafx-cli/         # `pyrafx`: validate / inspect / canonicalize / schema / diff / export / safety-plan
 ├── schemas/v0.1/           # generated JSON Schema (CC0), drift-tested in CI
 ├── schemas/openpyrodb/v0.1/# generated OpenPyroDB schemas — evidence + identity (CC0)
 ├── data/openpyrodb/v0.1/   # OpenPyroDB datasets (CC0 when community-created)
@@ -87,12 +89,69 @@ as a safety issue per `docs/safety-contract.md` §5.
   `BTreeMap` → canonical key order for free.
 * Canonical strings are NFC-normalized (`unicode-normalization`), keys
   included.
-* `EffectDef.seed: u64` is part of the format since v0.1, so the future
-  physics engine (M3) has its reproducibility anchor without a format
-  break. PRNG algorithm planned: ChaCha8 (`rand_chacha`).
+* `EffectDef.seed: u64` is part of the format since v0.1, so the physics
+  engine has its reproducibility anchor without a format break. M3-A uses
+  ChaCha8 (`rand_chacha`) and versioned renderer-neutral events; see
+  `docs/physics.md`.
+
+## ADR-007 — Physics outputs are integer, renderer-neutral and versioned
+
+**Decision.** `pyrafx-physics` emits initial ballistic states and component
+events, not frames or meshes. Observable calculations use checked integer or
+Q30 fixed-point arithmetic. Every result names its model version, and golden
+ChaCha8 vectors lock random-draw ordering.
+
+**Why.** Rendering frame rate, GPU APIs and floating-point behavior vary by
+consumer and platform. Keeping those concerns downstream preserves exact
+simulation inputs for previews, diffs and later audited safety calculations.
+Changing any event-producing equation or random-draw order requires a new
+model identifier.
+
+## ADR-008 — Fallout assumptions are explicit report inputs
+
+**Decision.** M3-B accepts wind layers, a drag model, terminal velocity,
+ground plane, integration limits and horizontal margin as runtime inputs. It
+does not add policy fields to the frozen v0.1 show format. Every report embeds
+those inputs, `pyrafx-fallout-v1` and a decision-support disclaimer. The
+reported envelope is an axis-aligned bound of simulated impacts expanded only
+by the caller-supplied margin.
+
+**Why.** Aerodynamic properties, measured wind and acceptable margins are
+evidence and policy, not universal facts. Hiding defaults would make a report
+look more authoritative than its inputs warrant. Versioned, serialized
+assumptions keep results reproducible while leaving later OpenPyroDB and
+regulatory-policy integrations room to provide reviewed values.
+
+## ADR-009 — A safety plan can block or request human review, never approve
+
+**Decision.** M3-C lives in `pyrafx-safety`, outside both the frozen show
+model and the physical kernel. It first requires a semantically valid
+document, simulates every cue, applies the fallout work and impact limits to
+the whole show, then compares each buffered envelope with declared `fallout`,
+`audience`, `firing` and `exclusion` polygons. Reports embed all assumptions,
+the SHA-256 of the canonical source document, the complete per-cue fallout
+results, stable `S001`–`S009` findings, explicit limitations and mandatory
+human actions. Outputs are deterministic canonical JSON or deterministic
+Markdown; no wall-clock field is permitted. The source fingerprint binds the
+analysis to exact input bytes after canonicalization but is not an M5 seal or
+signature.
+
+The only dispositions are `blocked` and `ready_for_human_review`. Polygon
+boundaries are inclusive for public-intersection checks. An envelope must fit
+inside one complete fallout/exclusion polygon; the planner does not infer a
+union. Invalid or excessive polygon geometry is rejected before quadratic
+edge checks, and checked integer arithmetic is used throughout.
+
+**Why.** A software `approved` verdict would falsely merge simplified physics,
+site measurements, changing weather, product evidence, operating procedures
+and jurisdiction-specific law. Separating analysis from approval preserves a
+useful automated gate without manufacturing authority the tool does not have.
+See [`safety-plan.md`](safety-plan.md) for the report contract.
 
 ## What is deliberately NOT here
 
-* No physics/rendering (M3), no GUI (proprietary Studio, separate repo).
+* No frame renderer and no GUI (proprietary Studio, separate repo).
+* No terrain, collision, regulatory-distance lookup or automated regulatory
+  approval. M3-C only produces decision-support safety plans.
 * No hardware control of any kind — see `docs/safety-contract.md`.
 * No vendor import/export dialects (plugins, M5).

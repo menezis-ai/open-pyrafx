@@ -1,13 +1,14 @@
 //! `pyrafx` — headless tooling for the PyraFX Show Format.
 //!
-//! Exit codes: `0` success, `1` validation errors found, `2` I/O or parse
-//! failure.
+//! Exit codes: `0` success, `1` validation/plan findings found, `2` I/O,
+//! parse or computation failure.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 use pyrafx_model::PyraFile;
+use pyrafx_safety::{PlanDisposition, SafetyPlanError, generate_safety_plan};
 use pyrafx_validation::{Severity, ValidationReport, validate};
 
 const EXIT_OK: u8 = 0;
@@ -78,6 +79,39 @@ enum Command {
         #[arg(long)]
         output: Option<PathBuf>,
     },
+    /// Builds a deterministic show-wide safety plan for qualified review.
+    /// This is decision support, never a regulatory approval.
+    SafetyPlan {
+        /// Path to the .pyra file.
+        file: PathBuf,
+        /// Evidence-backed still-air terminal velocity used by quadratic drag.
+        #[arg(long)]
+        terminal_velocity_mm_s: i64,
+        /// Explicit horizontal buffer added around every impact envelope.
+        #[arg(long)]
+        margin_mm: i64,
+        /// Flat ground-plane altitude in the document's site frame.
+        #[arg(long, default_value_t = 0, allow_hyphen_values = true)]
+        ground_altitude_mm: i64,
+        /// Constant eastward wind component; negative means westward.
+        #[arg(long, default_value_t = 0, allow_hyphen_values = true)]
+        wind_east_mm_s: i64,
+        /// Constant northward wind component; negative means southward.
+        #[arg(long, default_value_t = 0, allow_hyphen_values = true)]
+        wind_north_mm_s: i64,
+        /// Report representation.
+        #[arg(long, value_enum, default_value_t = SafetyPlanFormat::Markdown)]
+        format: SafetyPlanFormat,
+        /// Write the plan to this file instead of stdout.
+        #[arg(long)]
+        output: Option<PathBuf>,
+    },
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum SafetyPlanFormat {
+    Markdown,
+    Json,
 }
 
 fn main() -> ExitCode {
@@ -97,6 +131,25 @@ fn main() -> ExitCode {
             file,
             output,
         } => cmd_export(&format, &file, output),
+        Command::SafetyPlan {
+            file,
+            terminal_velocity_mm_s,
+            margin_mm,
+            ground_altitude_mm,
+            wind_east_mm_s,
+            wind_north_mm_s,
+            format,
+            output,
+        } => cmd_safety_plan(
+            &file,
+            terminal_velocity_mm_s,
+            margin_mm,
+            ground_altitude_mm,
+            wind_east_mm_s,
+            wind_north_mm_s,
+            format,
+            output,
+        ),
     }
 }
 
@@ -324,4 +377,79 @@ fn cmd_export(format: &str, file: &PathBuf, output: Option<PathBuf>) -> ExitCode
         None => print!("{rendered}"),
     }
     ExitCode::from(EXIT_OK)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn cmd_safety_plan(
+    file: &PathBuf,
+    terminal_velocity_mm_s: i64,
+    margin_mm: i64,
+    ground_altitude_mm: i64,
+    wind_east_mm_s: i64,
+    wind_north_mm_s: i64,
+    format: SafetyPlanFormat,
+    output: Option<PathBuf>,
+) -> ExitCode {
+    let doc = match load(file) {
+        Ok(doc) => doc,
+        Err(code) => return code,
+    };
+    let wind = match pyrafx_physics::WindProfile::new(vec![pyrafx_physics::WindLayer {
+        altitude: pyrafx_model::Millimeters::new(ground_altitude_mm),
+        velocity: pyrafx_physics::WindVelocity {
+            east: pyrafx_model::MmPerSec::new(wind_east_mm_s),
+            north: pyrafx_model::MmPerSec::new(wind_north_mm_s),
+        },
+    }]) {
+        Ok(wind) => wind,
+        Err(error) => {
+            eprintln!("error: cannot build wind profile: {error}");
+            return ExitCode::from(EXIT_IO_OR_PARSE);
+        }
+    };
+    let drag = pyrafx_physics::DragModel::Quadratic {
+        terminal_velocity: pyrafx_model::MmPerSec::new(terminal_velocity_mm_s),
+    };
+    let config = pyrafx_physics::FalloutConfig::new(
+        pyrafx_model::Millimeters::new(ground_altitude_mm),
+        pyrafx_model::Millimeters::new(margin_mm),
+    );
+    let plan = match generate_safety_plan(&doc, &wind, drag, config) {
+        Ok(plan) => plan,
+        Err(error) => {
+            eprintln!(
+                "error: cannot generate safety plan for {}: {error}",
+                file.display()
+            );
+            return if matches!(error, SafetyPlanError::InvalidDocument { .. }) {
+                ExitCode::from(EXIT_VALIDATION_ERRORS)
+            } else {
+                ExitCode::from(EXIT_IO_OR_PARSE)
+            };
+        }
+    };
+    let rendered = match format {
+        SafetyPlanFormat::Markdown => plan.render_markdown(),
+        SafetyPlanFormat::Json => match plan.to_json_string() {
+            Ok(json) => json,
+            Err(error) => {
+                eprintln!("error: cannot serialize safety plan: {error}");
+                return ExitCode::from(EXIT_IO_OR_PARSE);
+            }
+        },
+    };
+    match output {
+        Some(path) => {
+            if let Err(error) = std::fs::write(&path, rendered) {
+                eprintln!("error: cannot write {}: {error}", path.display());
+                return ExitCode::from(EXIT_IO_OR_PARSE);
+            }
+        }
+        None => print!("{rendered}"),
+    }
+    if plan.disposition == PlanDisposition::Blocked {
+        ExitCode::from(EXIT_VALIDATION_ERRORS)
+    } else {
+        ExitCode::from(EXIT_OK)
+    }
 }
