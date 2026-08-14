@@ -12,6 +12,7 @@ open-pyrafx/
 │   ├── pyrafx-export/      # vendor-neutral exporters behind a trait; generic-csv dialect (M2)
 │   ├── pyrafx-evidence/    # OpenPyroDB: sourced assertions, reviews, deterministic resolve (M2)
 │   ├── pyrafx-identity/    # OpenPyroDB: certified types, products, GTIN variants, lots (M2)
+│   ├── pyrafx-physics/     # deterministic integer ballistic event kernel (M3-A)
 │   └── pyrafx-cli/         # `pyrafx` binary: validate / inspect / canonicalize / schema / diff / export
 ├── schemas/v0.1/           # generated JSON Schema (CC0), drift-tested in CI
 ├── schemas/openpyrodb/v0.1/# generated OpenPyroDB schemas — evidence + identity (CC0)
@@ -87,12 +88,27 @@ as a safety issue per `docs/safety-contract.md` §5.
   `BTreeMap` → canonical key order for free.
 * Canonical strings are NFC-normalized (`unicode-normalization`), keys
   included.
-* `EffectDef.seed: u64` is part of the format since v0.1, so the future
-  physics engine (M3) has its reproducibility anchor without a format
-  break. PRNG algorithm planned: ChaCha8 (`rand_chacha`).
+* `EffectDef.seed: u64` is part of the format since v0.1, so the physics
+  engine has its reproducibility anchor without a format break. M3-A uses
+  ChaCha8 (`rand_chacha`) and versioned renderer-neutral events; see
+  `docs/physics.md`.
+
+## ADR-007 — Physics outputs are integer, renderer-neutral and versioned
+
+**Decision.** `pyrafx-physics` emits initial ballistic states and component
+events, not frames or meshes. Observable calculations use checked integer or
+Q30 fixed-point arithmetic. Every result names its model version, and golden
+ChaCha8 vectors lock random-draw ordering.
+
+**Why.** Rendering frame rate, GPU APIs and floating-point behavior vary by
+consumer and platform. Keeping those concerns downstream preserves exact
+simulation inputs for previews, diffs and later audited safety calculations.
+Changing any event-producing equation or random-draw order requires a new
+model identifier.
 
 ## What is deliberately NOT here
 
-* No physics/rendering (M3), no GUI (proprietary Studio, separate repo).
+* No frame renderer and no GUI (proprietary Studio, separate repo).
+* No wind, drag, collision or safety-envelope computation yet (M3-B).
 * No hardware control of any kind — see `docs/safety-contract.md`.
 * No vendor import/export dialects (plugins, M5).
