@@ -160,6 +160,32 @@ pub struct CueSimulation {
     pub articles: Vec<ArticleSimulation>,
 }
 
+impl CueSimulation {
+    /// Counts particles emitted by every burst with checked arithmetic.
+    ///
+    /// This is also the number of impacts a complete fallout report must
+    /// materialize for the simulation.
+    pub fn burst_particle_count(&self) -> Result<u64, PhysicsError> {
+        self.articles
+            .iter()
+            .flat_map(|article| &article.events)
+            .try_fold(0_u64, |total, event| {
+                let count = match event {
+                    PhysicsEvent::Burst { particles, .. } => u64::try_from(particles.len())
+                        .map_err(|_| PhysicsError::ArithmeticOverflow {
+                            operation: "burst particle count",
+                        })?,
+                    PhysicsEvent::Launch { .. } => 0,
+                };
+                total
+                    .checked_add(count)
+                    .ok_or(PhysicsError::ArithmeticOverflow {
+                        operation: "burst particle count",
+                    })
+            })
+    }
+}
+
 /// Failures reported without panicking or silently saturating values.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum PhysicsError {

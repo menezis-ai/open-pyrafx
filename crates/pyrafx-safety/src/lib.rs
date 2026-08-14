@@ -436,27 +436,7 @@ pub fn generate_safety_plan(
                     referenced_id: cue.position_id,
                 })?;
         let simulation = simulate_cue(cue, effect, position)?;
-        let requested_impacts = simulation
-            .articles
-            .iter()
-            .flat_map(|article| &article.events)
-            .try_fold(0_u64, |total, event| {
-                let count = match event {
-                    pyrafx_physics::PhysicsEvent::Burst { particles, .. } => {
-                        u64::try_from(particles.len()).map_err(|_| {
-                            SafetyPlanError::ArithmeticOverflow {
-                                operation: "requested show impact count",
-                            }
-                        })?
-                    }
-                    pyrafx_physics::PhysicsEvent::Launch { .. } => 0,
-                };
-                total
-                    .checked_add(count)
-                    .ok_or(SafetyPlanError::ArithmeticOverflow {
-                        operation: "requested show impact count",
-                    })
-            })?;
+        let requested_impacts = simulation.burst_particle_count()?;
         let requested_show_impacts = impact_count.checked_add(requested_impacts).ok_or(
             SafetyPlanError::ArithmeticOverflow {
                 operation: "requested show impact count",
@@ -481,6 +461,9 @@ pub fn generate_safety_plan(
                 operation: "remaining show-wide impacts",
             },
         )?;
+        // FalloutConfig rejects zero limits. The technical floor lets a cue
+        // with no remaining work still prove it consumes zero; particle count
+        // is prechecked above and actual step count below.
         cue_config.max_total_steps = remaining_steps.max(1);
         cue_config.max_impacts = remaining_impacts.max(1);
         let fallout = match analyze_fallout(&simulation, wind, drag, cue_config) {
@@ -499,18 +482,7 @@ pub fn generate_safety_plan(
             }
             .into());
         }
-        let cue_impacts = fallout.bursts.iter().try_fold(0_u64, |total, burst| {
-            let count = u64::try_from(burst.impacts.len()).map_err(|_| {
-                SafetyPlanError::ArithmeticOverflow {
-                    operation: "cue impact count",
-                }
-            })?;
-            total
-                .checked_add(count)
-                .ok_or(SafetyPlanError::ArithmeticOverflow {
-                    operation: "cue impact count",
-                })
-        })?;
+        let cue_impacts = fallout.impact_count()?;
         impact_count =
             impact_count
                 .checked_add(cue_impacts)
@@ -527,35 +499,22 @@ pub fn generate_safety_plan(
             .iter()
             .filter_map(|burst| burst.envelope.map(|e| e.buffered))
             .fold(None, |bounds, next| Some(merge_bounds(bounds, next)));
+        let firing_point = Point2 {
+            x: position.coordinates.x,
+            y: position.coordinates.y,
+        };
         if let Some(bounds) = cue_envelope {
             aggregate = Some(merge_bounds(aggregate, bounds));
             cue_zone_findings(
                 &mut findings,
                 cue.id,
-                Point2 {
-                    x: position.coordinates.x,
-                    y: position.coordinates.y,
-                },
                 bounds,
                 &fallout_zones,
                 &audience_zones,
-                &firing_zones,
                 &exclusion_zones,
             )?;
-        } else if !firing_zones.is_empty()
-            && !firing_zones.iter().try_fold(false, |inside, zone| {
-                Ok::<_, SafetyPlanError>(
-                    inside
-                        || point_in_polygon(
-                            Point2 {
-                                x: position.coordinates.x,
-                                y: position.coordinates.y,
-                            },
-                            &zone.polygon,
-                        )?,
-                )
-            })?
-        {
+        }
+        if !firing_zones.is_empty() && !firing_point_in_any_zone(firing_point, &firing_zones)? {
             findings.push(finding(
                 "S006",
                 PlanSeverity::Error,
@@ -570,10 +529,7 @@ pub fn generate_safety_plan(
         cues.push(CueSafetyAnalysis {
             cue_id: cue.id,
             position_id: position.id,
-            firing_point: Point2 {
-                x: position.coordinates.x,
-                y: position.coordinates.y,
-            },
+            firing_point,
             buffered_envelope: cue_envelope,
             fallout,
         });
@@ -675,15 +631,12 @@ fn global_findings(
     findings
 }
 
-#[allow(clippy::too_many_arguments)]
 fn cue_zone_findings(
     findings: &mut Vec<PlanFinding>,
     cue_id: Id,
-    firing_point: Point2,
     bounds: Bounds2,
     fallout_zones: &[&SafetyZone],
     audience_zones: &[&SafetyZone],
-    firing_zones: &[&SafetyZone],
     exclusion_zones: &[&SafetyZone],
 ) -> Result<(), SafetyPlanError> {
     if !fallout_zones.is_empty() && !any_contains(bounds, fallout_zones)? {
@@ -707,19 +660,6 @@ fn cue_zone_findings(
             ));
         }
     }
-    if !firing_zones.is_empty()
-        && !firing_zones.iter().try_fold(false, |inside, zone| {
-            Ok::<_, SafetyPlanError>(inside || point_in_polygon(firing_point, &zone.polygon)?)
-        })?
-    {
-        findings.push(finding(
-            "S006",
-            PlanSeverity::Error,
-            "firing position is outside every declared firing zone".to_owned(),
-            Some(cue_id),
-            None,
-        ));
-    }
     if !exclusion_zones.is_empty() && !any_contains(bounds, exclusion_zones)? {
         findings.push(finding(
             "S008",
@@ -731,6 +671,12 @@ fn cue_zone_findings(
         ));
     }
     Ok(())
+}
+
+fn firing_point_in_any_zone(point: Point2, zones: &[&SafetyZone]) -> Result<bool, SafetyPlanError> {
+    zones.iter().try_fold(false, |inside, zone| {
+        Ok(inside || point_in_polygon(point, &zone.polygon)?)
+    })
 }
 
 fn finding(
@@ -859,7 +805,7 @@ fn bounds_contained_by_polygon(
     {
         return Ok(false);
     }
-    let rectangle_edges = polygon_edges(&corners);
+    let rectangle_edges = rectangle_edges(&corners);
     for index in 0..polygon.len() {
         let a = polygon[index];
         let b = polygon[(index + 1) % polygon.len()];
@@ -885,7 +831,7 @@ fn bounds_intersects_polygon(bounds: Bounds2, polygon: &[Point2]) -> Result<bool
     {
         return Ok(true);
     }
-    let rectangle_edges = polygon_edges(&corners);
+    let rectangle_edges = rectangle_edges(&corners);
     for index in 0..polygon.len() {
         let a = polygon[index];
         let b = polygon[(index + 1) % polygon.len()];
@@ -919,7 +865,7 @@ fn bounds_corners(bounds: Bounds2) -> [Point2; 4] {
     ]
 }
 
-fn polygon_edges(points: &[Point2; 4]) -> [(Point2, Point2); 4] {
+fn rectangle_edges(points: &[Point2; 4]) -> [(Point2, Point2); 4] {
     [
         (points[0], points[1]),
         (points[1], points[2]),
@@ -988,6 +934,7 @@ fn segments_cross_properly(
 }
 
 fn point_on_segment(point: Point2, a: Point2, b: Point2) -> bool {
+    // Callers must establish collinearity with `orientation` first.
     point.x >= a.x.min(b.x)
         && point.x <= a.x.max(b.x)
         && point.y >= a.y.min(b.y)
@@ -1052,8 +999,8 @@ fn one_line(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pyrafx_model::{Extensions, Millimeters, SafetyZone};
-    use pyrafx_physics::{WindProfile, WindVelocity};
+    use pyrafx_model::{EffectComponent, Extensions, Millimeters, SafetyZone};
+    use pyrafx_physics::WindProfile;
 
     fn point(x: i64, y: i64) -> Point2 {
         Point2 {
@@ -1142,6 +1089,22 @@ mod tests {
     }
 
     #[test]
+    fn collinear_polygon_and_rectangle_edges_preserve_containment() {
+        let envelope = bounds(-10, 10, -10, 10);
+        let polygon = rectangle(-20, 20, -10, 20);
+        assert!(bounds_contained_by_polygon(envelope, &polygon).unwrap());
+        assert!(bounds_intersects_polygon(envelope, &polygon).unwrap());
+    }
+
+    #[test]
+    fn polygon_vertex_on_rectangle_corner_counts_as_contact() {
+        let envelope = bounds(-10, 10, -10, 10);
+        let polygon = vec![point(10, 10), point(20, 5), point(20, 15)];
+        assert!(bounds_intersects_polygon(envelope, &polygon).unwrap());
+        assert!(!bounds_contained_by_polygon(envelope, &polygon).unwrap());
+    }
+
+    #[test]
     fn geometry_rejects_duplicates_self_intersection_and_zero_area() {
         let mut zone = SafetyZone {
             id: Id::from_uuid(pyrafx_model::Uuid::nil()),
@@ -1192,6 +1155,44 @@ mod tests {
         assert_eq!(report.disposition, PlanDisposition::Blocked);
         assert!(report.findings.iter().any(|finding| finding.code == "S001"));
         assert!(report.findings.iter().any(|finding| finding.code == "S004"));
+    }
+
+    #[test]
+    fn s006_message_includes_position_for_cue_without_envelope() {
+        let mut doc = demo();
+        let cue_id = doc.cues[0].id;
+        let effect_id = doc.cues[0].effect_id;
+        let position_id = doc.cues[0].position_id;
+        doc.cues.truncate(1);
+        doc.channel_assignments
+            .retain(|assignment| assignment.cue_id == cue_id);
+        let effect = doc
+            .effects
+            .iter_mut()
+            .find(|effect| effect.id == effect_id)
+            .unwrap();
+        for component in &mut effect.components {
+            if let EffectComponent::Burst { particle_count, .. } = component {
+                *particle_count = 0;
+            }
+        }
+        doc.safety_zones.push(zone(
+            205,
+            SafetyZoneKind::Firing,
+            rectangle(1_000_000, 1_100_000, 1_000_000, 1_100_000),
+        ));
+
+        let report = plan(&doc).unwrap();
+        assert!(report.cues[0].buffered_envelope.is_none());
+        let s006 = report
+            .findings
+            .iter()
+            .find(|finding| finding.code == "S006")
+            .unwrap();
+        assert_eq!(
+            s006.message,
+            format!("firing position {position_id} is outside every declared firing zone")
+        );
     }
 
     #[test]
@@ -1281,10 +1282,5 @@ mod tests {
                 limit: 1
             }))
         ));
-    }
-
-    #[test]
-    fn wind_imports_remain_explicit() {
-        assert_eq!(WindVelocity::CALM.east.get(), 0);
     }
 }

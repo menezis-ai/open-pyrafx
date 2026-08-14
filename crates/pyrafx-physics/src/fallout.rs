@@ -244,6 +244,24 @@ pub struct FalloutReport {
     pub total_integration_steps: u64,
 }
 
+impl FalloutReport {
+    /// Counts materialized impacts across every burst with checked arithmetic.
+    pub fn impact_count(&self) -> Result<u64, FalloutError> {
+        self.bursts.iter().try_fold(0_u64, |total, burst| {
+            let count = u64::try_from(burst.impacts.len()).map_err(|_| {
+                FalloutError::ArithmeticOverflow {
+                    operation: "fallout impact count",
+                }
+            })?;
+            total
+                .checked_add(count)
+                .ok_or(FalloutError::ArithmeticOverflow {
+                    operation: "fallout impact count",
+                })
+        })
+    }
+}
+
 /// M3-B validation and integration failures.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum FalloutError {
@@ -361,25 +379,12 @@ pub fn analyze_fallout(
     config: FalloutConfig,
 ) -> Result<FalloutReport, FalloutError> {
     validate_fallout_inputs(drag, config)?;
-    let impact_count = simulation
-        .articles
-        .iter()
-        .flat_map(|article| &article.events)
-        .try_fold(0_u64, |total, event| {
-            let count =
-                match event {
-                    PhysicsEvent::Burst { particles, .. } => u64::try_from(particles.len())
-                        .map_err(|_| FalloutError::ArithmeticOverflow {
-                            operation: "fallout impact count",
-                        })?,
-                    PhysicsEvent::Launch { .. } => 0,
-                };
-            total
-                .checked_add(count)
-                .ok_or(FalloutError::ArithmeticOverflow {
-                    operation: "fallout impact count",
-                })
-        })?;
+    let impact_count =
+        simulation
+            .burst_particle_count()
+            .map_err(|_| FalloutError::ArithmeticOverflow {
+                operation: "fallout impact count",
+            })?;
     if impact_count > config.max_impacts {
         return Err(FalloutError::ImpactLimitExceeded {
             requested: impact_count,
@@ -1415,6 +1420,7 @@ mod tests {
             .find(|position| position.id == cue.position_id)
             .unwrap();
         let simulation = crate::simulate_cue(cue, effect, position).unwrap();
+        assert_eq!(simulation.burst_particle_count().unwrap(), 240);
         let report = analyze_fallout(
             &simulation,
             &WindProfile::calm(),
@@ -1426,6 +1432,7 @@ mod tests {
         .unwrap();
         assert_eq!(report.bursts.len(), 1);
         assert_eq!(report.bursts[0].impacts.len(), 240);
+        assert_eq!(report.impact_count().unwrap(), 240);
         assert!(report.bursts[0].envelope.is_some());
         assert!(
             report.bursts[0]
